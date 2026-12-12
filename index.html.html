@@ -1,0 +1,4438 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="neon_noir">
+  <title>《液態火力：史萊姆水戰競技》— 超大型 3D PBR 戰術競技場</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Neon Noir Palette */
+      --background: #0a0a12;
+      --surface-container-low: #111118;
+      --surface-container: #141422;
+      --surface-container-high: #1e1e30;
+
+      --on-surface: #e8e0f0;
+      --on-surface-variant: #a098b0;
+
+      --outline: #5a5068;
+      --outline-variant: #302840;
+
+      --primary: #ff2d78;
+      --on-primary: #1a0010;
+      --primary-container: #b3004e;
+      --on-primary-container: #ffe0ec;
+      --secondary: #00ffcc;
+      --on-secondary: #001a14;
+      --tertiary: #ffe04a;
+      --on-tertiary: #1a1600;
+      --error: #ff4444;
+      --on-error: #1a0000;
+
+      --data-1: #ff2d78;
+      --data-2: #00ffcc;
+      --data-3: #ffe04a;
+      --data-4: #b388ff;
+      --data-context: #6e6680;
+
+      /* Fonts (Non-Latin TC listed first per foundation) */
+      --font-headline: 'Noto Sans TC', 'Sora', sans-serif;
+      --font-body: 'Noto Sans TC', 'Inter', sans-serif;
+      --font-label: 'Space Mono', 'Noto Sans TC', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Neon Noir Effects */
+      --glow-text: 0 0 8px currentColor;
+      --glow-primary: 0 0 16px color-mix(in srgb, var(--primary) 40%, transparent);
+      --glow-secondary: 0 0 16px color-mix(in srgb, var(--secondary) 35%, transparent);
+      --neon-border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+      --neon-border-lit: 1px solid color-mix(in srgb, var(--primary) 55%, transparent);
+      --cyan-border: 1px solid color-mix(in srgb, var(--secondary) 35%, transparent);
+      --cyan-border-lit: 1px solid color-mix(in srgb, var(--secondary) 65%, transparent);
+      --neon-inset: inset 0 0 12px color-mix(in srgb, var(--primary) 10%, transparent);
+      --cyan-inset: inset 0 0 12px color-mix(in srgb, var(--secondary) 10%, transparent);
+      --scanlines: repeating-linear-gradient(to bottom, transparent 0 3px, color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px);
+
+      /* Shared Foundation Tokens */
+      --positive: #00ffcc;
+      --warning: #ffe04a;
+      --focus: #ff2d78;
+
+      /* Translucent HUD Surfaces */
+      --hud-glass: rgba(14, 14, 24, 0.86);
+      --hud-glass-deep: rgba(10, 10, 18, 0.92);
+      --lobby-grad-start: rgba(10, 10, 18, 0.90);
+      --lobby-grad-mid: rgba(14, 14, 24, 0.72);
+      --lobby-grad-end: rgba(10, 10, 18, 0.88);
+      --modal-backdrop: rgba(6, 6, 12, 0.82);
+      --primary-tint: rgba(255, 45, 120, 0.16);
+      --secondary-tint: rgba(0, 255, 204, 0.14);
+      --tertiary-tint: rgba(255, 224, 74, 0.14);
+      --error-tint: rgba(255, 68, 68, 0.18);
+      --ally-color: #00ffcc;
+      --enemy-color: #ff2d78;
+      --water-color: #38bdf8;
+      --water-tint: rgba(56, 189, 248, 0.22);
+      --google-blue: #4285f4;
+      --google-green: #34a853;
+      --google-yellow: #fbbc05;
+      --google-red: #ea4335;
+
+      /* Type Scale (Tool / Simulator) */
+      --display-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.15rem);
+      --headline-size: clamp(1.15rem, 1.05rem + 0.45vw, 1.4rem);
+      --subhead-size: clamp(0.98rem, 0.94rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing Scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .hidden { display: none !important; }
+
+
+    /* New guided start flow */
+    #game-flow-overlay{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:24px;background:radial-gradient(circle at 50% 35%,rgba(18,45,65,.68),rgba(5,7,16,.96) 72%);backdrop-filter:blur(5px)}
+    .flow-shell{width:min(980px,100%);margin:auto;padding:clamp(18px,3vw,34px);border:1px solid rgba(0,255,204,.35);background:rgba(8,12,23,.92);box-shadow:0 0 45px rgba(0,255,204,.12),0 0 50px rgba(255,45,120,.08);border-radius:12px}
+    .flow-screen{display:none}.flow-screen.is-active{display:block;animation:flowIn .22s ease-out}@keyframes flowIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .flow-kicker{color:var(--secondary);font:700 .75rem var(--font-label);letter-spacing:.16em;text-align:center}
+    .flow-title{text-align:center;font-size:clamp(1.7rem,4vw,3rem);font-weight:900;margin:8px 0;color:#fff;text-shadow:0 0 18px rgba(0,255,204,.25)}
+    .flow-desc{text-align:center;color:var(--on-surface-variant);margin:0 auto 22px;max-width:650px}
+    .flow-battle-art{height:clamp(150px,26vw,260px);position:relative;overflow:hidden;border-radius:10px;margin:18px 0 22px;background:radial-gradient(ellipse at 50% 100%,#173e54 0%,#101a2d 45%,#090c18 100%)}
+    .flow-battle-art:before{content:"";position:absolute;inset:auto -10% -60% -10%;height:100%;background:radial-gradient(ellipse,#00ffcc55,transparent 65%)}
+    .flow-slime{position:absolute;bottom:22%;width:clamp(74px,12vw,120px);height:clamp(64px,10vw,100px);border-radius:55% 55% 42% 42%;filter:drop-shadow(0 0 18px currentColor);animation:slimeBounce 1.6s ease-in-out infinite alternate}
+    .flow-slime:before,.flow-slime:after{content:"";position:absolute;top:38%;width:9px;height:13px;background:#07101a;border-radius:50%}.flow-slime:before{left:30%}.flow-slime:after{right:30%}
+    .flow-slime.blue{left:22%;color:#00e5ff;background:linear-gradient(145deg,#8af7ff,#00a6df 65%,#0872b6);transform:rotate(-9deg)}
+    .flow-slime.pink{right:22%;color:#ff2d78;background:linear-gradient(145deg,#ffb1d1,#ff2d78 65%,#a60050);transform:rotate(9deg);animation-delay:.35s}
+    .flow-vs{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);font:900 clamp(2rem,6vw,4rem) var(--font-label);color:#ffe04a;text-shadow:0 0 20px #ffe04a88}
+    @keyframes slimeBounce{to{translate:0 -18px;scale:1.04}}
+    .flow-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px}
+    .flow-btn{min-width:190px;padding:14px 22px;border-radius:7px;border:1px solid var(--secondary);background:linear-gradient(120deg,#00ffcc,#00a9a0);color:#031412;font-weight:900;cursor:pointer;box-shadow:0 0 18px #00ffcc33}
+    .flow-btn.alt{background:#171b2b;color:#e8e0f0;border-color:#ff2d78;box-shadow:0 0 16px #ff2d7822}.flow-btn:disabled{opacity:.4;cursor:not-allowed}
+    .flow-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:720px;margin:20px auto}
+    .flow-choice{min-height:88px;text-align:left;padding:16px;border:1px solid #41465c;border-radius:8px;background:#141a29;color:#f3f6ff;cursor:pointer;font-weight:800;font-size:1.02rem;transition:.15s}
+    .flow-choice small{display:block;color:#aab4c8;font-weight:400;margin-top:5px;font-size:.8rem}.flow-choice.selected{border-color:var(--secondary);background:#07352f;box-shadow:inset 0 0 20px #00ffcc18,0 0 14px #00ffcc22}
+    .flow-map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;max-height:42vh;overflow:auto;padding:4px}
+    .flow-map-card{padding:12px;text-align:left;border:1px solid #3a4056;border-radius:8px;background:#111827;color:#fff;cursor:pointer}.flow-map-card.selected{border-color:var(--secondary);box-shadow:0 0 14px #00ffcc33;background:#07332f}.flow-map-card strong{display:block}.flow-map-card span{display:block;color:#aab4c8;font-size:.78rem;margin-top:4px}
+    .flow-notice{margin:12px auto 0;max-width:700px;padding:10px 12px;border:1px solid #ffe04a66;background:#ffe04a12;color:#ffe9a0;border-radius:6px;font-size:.82rem;text-align:center}
+    .flow-step{display:flex;justify-content:center;gap:7px;margin:0 0 18px}.flow-step i{width:26px;height:4px;border-radius:8px;background:#41465c}.flow-step i.active{background:var(--secondary);box-shadow:0 0 8px var(--secondary)}
+    @media(max-width:600px){#game-flow-overlay{padding:10px}.flow-shell{padding:16px}.flow-choice-grid{grid-template-columns:1fr}.flow-btn{width:100%}.flow-slime.blue{left:13%}.flow-slime.pink{right:13%}}
+
+    /* Main 3D Stage */
+    #game-stage {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      min-height: 540px;
+      overflow: hidden;
+      background: var(--background);
+    }
+
+    #arena-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Overhead 3D-Projected Slime HP Bars */
+    #enemy-markers-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .slime-marker {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      min-width: 112px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--hud-glass);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      text-align: center;
+      pointer-events: none;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+    .slime-marker.is-enemy {
+      border-color: color-mix(in srgb, var(--enemy-color) 65%, transparent);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--enemy-color) 28%, transparent);
+    }
+    .slime-marker.is-ally {
+      border-color: color-mix(in srgb, var(--ally-color) 55%, transparent);
+    }
+    .marker-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+      margin-bottom: 3px;
+      white-space: nowrap;
+    }
+    .marker-name {
+      color: var(--on-surface);
+      font-weight: 700;
+      max-width: 96px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .marker-hp-text {
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .marker-bar-track {
+      width: 100%;
+      height: 6px;
+      background: var(--background);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      margin-bottom: 2px;
+    }
+    .marker-hp-fill {
+      height: 100%;
+      background: var(--enemy-color);
+      transition: width var(--dur-micro) var(--ease-out);
+    }
+    .slime-marker.is-ally .marker-hp-fill {
+      background: var(--ally-color);
+    }
+    .marker-water-fill {
+      height: 3px;
+      background: var(--water-color);
+      transition: width var(--dur-micro) var(--ease-out);
+    }
+
+    /* Combat HUD */
+    #combat-hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--space-md);
+    }
+
+    .hud-row-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-md);
+    }
+
+    .hud-panel {
+      background: var(--hud-glass);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+    .hud-panel.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+    }
+
+    .scoreboard-strip {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      justify-self: center;
+    }
+    .team-score-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 72px;
+    }
+    .team-score-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .team-score-val {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.5rem;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .team-score-val.is-ally { color: var(--secondary); text-shadow: var(--glow-text); }
+    .team-score-val.is-enemy { color: var(--primary); text-shadow: var(--glow-text); }
+
+    .match-timer-box {
+      text-align: center;
+      padding: 0 var(--space-sm);
+      border-left: 1px solid var(--outline-variant);
+      border-right: 1px solid var(--outline-variant);
+    }
+    .match-timer-val {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .match-timer-val.is-surge { color: var(--tertiary); text-shadow: var(--glow-text); }
+    .match-phase-tag {
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    /* Enemy Squad Live HP HUD */
+    .enemy-squad-hud {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      max-width: 260px;
+    }
+    .hud-micro-title {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .squad-hp-row {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+    }
+    .squad-hp-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--on-surface);
+    }
+    .squad-hp-bar {
+      height: 7px;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .squad-hp-fill {
+      height: 100%;
+      background: var(--enemy-color);
+      transition: width var(--dur-micro) var(--ease-out);
+    }
+    .squad-hp-num {
+      text-align: right;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Target Lock-On HUD */
+    #target-lock-hud {
+      position: absolute;
+      top: 86px;
+      left: 50%;
+      transform: translateX(-50%);
+      min-width: 260px;
+      pointer-events: none;
+    }
+    .target-lock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+    }
+    .target-hp-track {
+      height: 10px;
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .target-hp-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width var(--dur-micro) var(--ease-out);
+    }
+
+    /* Crosshair & Interaction Prompt */
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 26px;
+      height: 26px;
+      pointer-events: none;
+    }
+    .ch-line {
+      position: absolute;
+      background: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+    .ch-top { width: 2px; height: 7px; left: 12px; top: 0; }
+    .ch-bottom { width: 2px; height: 7px; left: 12px; bottom: 0; }
+    .ch-left { height: 2px; width: 7px; top: 12px; left: 0; }
+    .ch-right { height: 2px; width: 7px; top: 12px; right: 0; }
+    .ch-dot {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      left: 11px;
+      top: 11px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+    #hit-flash-marker {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(45deg);
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--tertiary);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+    #hit-flash-marker.is-active { opacity: 1; }
+
+    #context-prompt {
+      position: absolute;
+      bottom: 136px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--hud-glass-deep);
+      border: var(--cyan-border-lit);
+      box-shadow: var(--glow-secondary);
+      border-radius: var(--rounded-lg);
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      color: var(--secondary);
+      pointer-events: none;
+      text-align: center;
+    }
+    .interact-progress-track {
+      width: 180px;
+      height: 6px;
+      background: var(--background);
+      border-radius: var(--rounded);
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .interact-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--secondary);
+    }
+
+    #pointer-lock-banner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, calc(-50% + 46px));
+      background: var(--hud-glass-deep);
+      border: var(--neon-border-lit);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      color: var(--on-surface);
+      pointer-events: none;
+      text-align: center;
+    }
+
+    /* Bottom HUD */
+    .hud-row-bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: end;
+      gap: var(--space-md);
+    }
+
+    .player-vitals-card {
+      min-width: 250px;
+      max-width: 330px;
+    }
+    .vital-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      margin-bottom: 4px;
+    }
+    .vital-bar-track {
+      width: 100%;
+      height: 12px;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      margin-bottom: var(--space-sm);
+    }
+    .vital-bar-hp {
+      height: 100%;
+      background: var(--positive);
+      transition: width var(--dur-micro) var(--ease-out);
+    }
+    .vital-bar-water {
+      height: 100%;
+      background: var(--water-color);
+      transition: width var(--dur-micro) var(--ease-out);
+    }
+    .form-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--tertiary);
+      color: var(--tertiary);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+    }
+
+    .weapon-dock {
+      display: flex;
+      gap: var(--space-sm);
+      justify-self: center;
+    }
+    .weapon-slot {
+      min-width: 112px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--hud-glass);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      pointer-events: auto;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .weapon-slot.is-active {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+    .weapon-slot-key {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--secondary);
+    }
+    .weapon-slot-name {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--on-surface);
+    }
+
+    .hud-right-tools {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--space-sm);
+    }
+    #minimap-canvas {
+      width: 148px;
+      height: 148px;
+      background: var(--hud-glass-deep);
+      border: var(--cyan-border);
+      border-radius: var(--rounded-lg);
+      pointer-events: auto;
+    }
+    .hud-action-strip {
+      display: flex;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* Killfeed & Toast */
+    #killfeed-log {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+    .killfeed-item {
+      background: var(--hud-glass);
+      border-left: 2px solid var(--primary);
+      padding: 3px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+    }
+
+    /* Buttons (Neon Noir: dark fill, neon border, glow on hover) */
+    .btn-neon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      color: var(--primary);
+      border: var(--neon-border-lit);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: box-shadow var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .btn-neon:hover:not(:disabled) {
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+      background: var(--surface-container-high);
+    }
+    .btn-neon:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-neon.is-cyan {
+      color: var(--secondary);
+      border: var(--cyan-border-lit);
+    }
+    .btn-neon.is-cyan:hover:not(:disabled) {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+    .btn-neon.is-yellow {
+      color: var(--tertiary);
+      border-color: color-mix(in srgb, var(--tertiary) 55%, transparent);
+    }
+    .btn-neon.is-compact {
+      min-height: 36px;
+      padding: 4px var(--space-sm);
+      font-size: 0.76rem;
+    }
+
+    /* Lobby Overlay */
+    #lobby-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      overflow-y: auto;
+      padding: var(--space-lg);
+      background: linear-gradient(125deg, var(--lobby-grad-start) 0%, var(--lobby-grad-mid) 55%, var(--lobby-grad-end) 100%);
+      background-image: var(--scanlines), linear-gradient(125deg, var(--lobby-grad-start) 0%, var(--lobby-grad-mid) 55%, var(--lobby-grad-end) 100%);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .lobby-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .brand-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+      letter-spacing: 0.08em;
+    }
+    h1.lobby-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .lobby-sub {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .account-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-md);
+      min-height: 44px;
+      background: var(--surface-container);
+      border: var(--cyan-border);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+    }
+
+    /* Asymmetric Lobby Grid: Wide Map Explorer + Focused Control Console */
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .neon-panel {
+      background: var(--hud-glass);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      backdrop-filter: blur(10px);
+    }
+    .neon-panel.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .section-head h2 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+
+    /* 10-Map Selector Grid */
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .map-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .map-card:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+    .map-card.is-selected {
+      background: var(--surface-container);
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+    }
+    .map-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .map-tier-tag {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border: 1px solid var(--secondary);
+      color: var(--secondary);
+      border-radius: var(--rounded);
+    }
+    .map-tier-tag.is-giant {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .map-card-size {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--on-surface-variant);
+    }
+    .map-card-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+    }
+    .map-card-desc {
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    /* Form Controls with Always-Visible Labels */
+    .control-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .field-row-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .input-neon, .select-neon {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-bottom: 2px solid var(--secondary);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+    }
+    .select-neon { padding-right: var(--space-lg); }
+    .input-neon:focus, .select-neon:focus {
+      border-bottom-color: var(--primary);
+      box-shadow: var(--glow-primary);
+      outline: none;
+    }
+
+    .slider-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 78px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    input[type="range"].range-neon {
+      width: 100%;
+      accent-color: var(--secondary);
+      min-height: 36px;
+    }
+
+    .cta-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+
+    .status-note {
+      padding: var(--space-sm);
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--secondary);
+      font-size: 0.82rem;
+      color: var(--on-surface-variant);
+      border-radius: var(--rounded);
+    }
+
+    .rules-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+    .rule-tile {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      font-size: 0.8rem;
+      color: var(--on-surface-variant);
+    }
+    .rule-tile strong {
+      color: var(--on-surface);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--modal-backdrop);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface-container);
+      border: var(--neon-border-lit);
+      box-shadow: var(--glow-primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal-box.is-cyan {
+      border: var(--cyan-border-lit);
+      box-shadow: var(--glow-secondary);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+    }
+
+    .google-preset-btn {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      width: 100%;
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      text-align: left;
+    }
+    .google-preset-btn:hover {
+      background: var(--surface-container-high);
+      border-color: var(--secondary);
+    }
+    .google-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-label);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .qr-canvas-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background: var(--on-surface);
+      border-radius: var(--rounded-lg);
+      align-self: center;
+    }
+    #qr-host-canvas {
+      display: block;
+      width: 220px;
+      height: 220px;
+      image-rendering: pixelated;
+    }
+
+    .camera-viewport {
+      position: relative;
+      width: 100%;
+      min-height: 230px;
+      background: var(--background);
+      border: var(--cyan-border);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #qr-video {
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+      display: block;
+    }
+    .scan-reticle {
+      position: absolute;
+      width: 156px;
+      height: 156px;
+      border: 2px solid var(--secondary);
+      box-shadow: var(--glow-secondary);
+      pointer-events: none;
+    }
+
+    /* Mobile Dual-Slider & Haptic Joystick Controls */
+    #mobile-controls {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+    }
+    .touch-zone-left {
+      position: absolute;
+      left: var(--space-md);
+      bottom: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-xs);
+      pointer-events: auto;
+    }
+    .joystick-base {
+      position: relative;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: var(--hud-glass);
+      border: var(--cyan-border-lit);
+      touch-action: none;
+    }
+    .joystick-knob {
+      position: absolute;
+      width: 52px;
+      height: 52px;
+      left: 37px;
+      top: 37px;
+      border-radius: 50%;
+      background: var(--secondary-tint);
+      border: 2px solid var(--secondary);
+      box-shadow: var(--glow-secondary);
+      pointer-events: none;
+    }
+    .touch-slider-strip {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--hud-glass);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+    }
+
+    .touch-zone-right {
+      position: absolute;
+      right: var(--space-md);
+      bottom: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      pointer-events: auto;
+    }
+    .touch-look-pad {
+      width: 170px;
+      height: 108px;
+      background: var(--hud-glass);
+      border: var(--neon-border);
+      border-radius: var(--rounded-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      touch-action: none;
+    }
+    .touch-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      gap: var(--space-xs);
+    }
+    .touch-action-btn {
+      min-width: 52px;
+      min-height: 48px;
+      border-radius: var(--rounded);
+      background: var(--hud-glass);
+      border: var(--cyan-border-lit);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .touch-action-btn.is-fire {
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+
+    #mobile-interact-btn {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      min-width: 150px;
+      min-height: 52px;
+      pointer-events: auto;
+    }
+
+    /* Tab Scoreboard Overlay */
+    #scoreboard-overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(680px, 94vw);
+      z-index: 35;
+      background: var(--hud-glass-deep);
+      border: var(--cyan-border-lit);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      pointer-events: auto;
+    }
+    .sb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+    }
+    .sb-table th, .sb-table td {
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      text-align: left;
+    }
+    .sb-table th {
+      color: var(--on-surface-variant);
+    }
+
+    /* Responsive Breakpoint */
+    @media (max-width: 900px) {
+      .lobby-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      #lobby-overlay {
+        padding: var(--space-md);
+      }
+      .cta-grid, .field-row-2 {
+        grid-template-columns: 1fr;
+      }
+      .hud-row-top {
+        grid-template-columns: 1fr;
+        gap: var(--space-xs);
+      }
+      .enemy-squad-hud, #minimap-canvas {
+        display: none;
+      }
+      .hud-row-bottom {
+        grid-template-columns: 1fr;
+      }
+      .player-vitals-card {
+        max-width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  
+    /* Combat balance update */
+    #respawn-countdown{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1200;padding:22px 34px;background:rgba(8,10,24,.88);border:2px solid #00ffcc;box-shadow:0 0 28px rgba(0,255,204,.35);color:#fff;font:900 clamp(28px,5vw,54px) 'Noto Sans TC',sans-serif;text-align:center;pointer-events:none;border-radius:12px;text-shadow:0 0 14px #00ffcc}
+    #respawn-countdown small{display:block;font-size:16px;color:#a8fff0;margin-bottom:5px}
+    .damage-pop{position:fixed;z-index:1100;pointer-events:none;font:900 22px 'Noto Sans TC',sans-serif;color:#ffe04a;text-shadow:0 2px 4px #000,0 0 12px #ff2d78;animation:damageFloat .85s ease-out forwards}
+    @keyframes damageFloat{0%{opacity:0;transform:translate(-50%,0) scale(.75)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-58px) scale(1.15)}}
+</style>
+</head>
+<body>
+  <div id="game-stage">
+    <canvas id="arena-canvas"></canvas>
+    <div id="enemy-markers-layer"></div>
+
+    <!-- Combat HUD -->
+    <div id="combat-hud" class="hidden">
+      <div class="hud-row-top">
+        <!-- Left: Enemy Squad HP HUD -->
+        <div class="hud-panel enemy-squad-hud" id="enemy-squad-panel">
+          <div class="hud-micro-title">
+            <span>敵方史萊姆即時血量</span>
+            <span id="hud-map-badge">MAP 1</span>
+          </div>
+          <div id="enemy-squad-list"></div>
+        </div>
+
+        <!-- Center: Match Score & Timer -->
+        <div class="hud-panel is-cyan scoreboard-strip">
+          <div class="team-score-box">
+            <span class="team-score-label">藍鯨果凍 (我方)</span>
+            <span class="team-score-val is-ally" id="hud-ally-score">0</span>
+          </div>
+          <div class="match-timer-box">
+            <span class="match-timer-val" id="hud-timer">03:00</span>
+            <span class="match-phase-tag" id="hud-phase">目標 <span id="hud-target-score">300</span> 分</span>
+          </div>
+          <div class="team-score-box">
+            <span class="team-score-label">霓虹莓果 (敵方)</span>
+            <span class="team-score-val is-enemy" id="hud-enemy-score">0</span>
+          </div>
+        </div>
+
+        <!-- Right: Top Controls + Killfeed -->
+        <div class="hud-right-tools">
+          <div class="hud-action-strip">
+            <button type="button" class="btn-neon is-cyan is-compact" onclick="toggleCameraPerspective()">視角 (V)</button>
+            <button type="button" class="btn-neon is-cyan is-compact" onclick="toggleScoreboard()">戰績 (Tab)</button>
+            <button type="button" class="btn-neon is-compact" onclick="returnToLobby()">返回大廳</button>
+          </div>
+          <div id="killfeed-log"></div>
+        </div>
+      </div>
+
+      <!-- Target Lock-On Enemy HP Bar -->
+      <div id="target-lock-hud" class="hud-panel hidden">
+        <div class="target-lock-header">
+          <span id="target-lock-name">敵方目標</span>
+          <span id="target-lock-hp">HP 150 / 150 · 水量 50%</span>
+        </div>
+        <div class="target-hp-track">
+          <div class="target-hp-fill" id="target-lock-bar" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Crosshair & Hit Marker -->
+      <div id="crosshair">
+        <div class="ch-line ch-top"></div>
+        <div class="ch-line ch-bottom"></div>
+        <div class="ch-line ch-left"></div>
+        <div class="ch-line ch-right"></div>
+        <div class="ch-dot"></div>
+      </div>
+      <div id="hit-flash-marker"></div>
+      <div id="respawn-countdown" class="hidden"><small>重新凝聚中</small><span id="respawn-countdown-value">3.5</span></div>
+
+      <div id="pointer-lock-banner" class="hidden">
+        點擊畫面鎖定 FPS 滑鼠視角（平滑防甩頭已啟用 · ESC 解除）
+      </div>
+
+      <div id="context-prompt" class="hidden">
+        <div id="context-prompt-text">按住 [E / F] 吸收核心水源</div>
+        <div class="interact-progress-track">
+          <div class="interact-progress-fill" id="interact-progress-fill"></div>
+        </div>
+      </div>
+
+      <button type="button" id="mobile-interact-btn" class="btn-neon is-cyan hidden"
+        ontouchstart="setMobileInteract(true)" ontouchend="setMobileInteract(false)"
+        onmousedown="setMobileInteract(true)" onmouseup="setMobileInteract(false)">
+        按住吸水 / 交水
+      </button>
+
+      <!-- Bottom Row: Player Vitals, Weapons, Minimap -->
+      <div class="hud-row-bottom">
+        <div class="hud-panel is-cyan player-vitals-card">
+          <div class="vital-line">
+            <span>生命值 (HP) <span class="form-badge" id="hud-form-badge">敏捷形態</span></span>
+            <span id="hud-hp-text">100 / 100</span>
+          </div>
+          <div class="vital-bar-track">
+            <div class="vital-bar-hp" id="hud-hp-bar" style="width: 100%;"></div>
+          </div>
+
+          <div class="vital-line">
+            <span>攜帶水量</span>
+            <span id="hud-water-text">25%</span>
+          </div>
+          <div class="vital-bar-track">
+            <div class="vital-bar-water" id="hud-water-bar" style="width: 25%;"></div>
+          </div>
+
+          <div class="vital-line"><span>水槍彈匣</span><span id="hud-ammo-text">15 / 15</span></div>
+          <div class="vital-line" style="margin-bottom: 0; color: var(--on-surface-variant); font-size: 0.72rem;">
+            <span id="hud-camera-label">FPS 視角 (-85° ~ +85°)</span>
+            <span>T 裝填 · R 洩水 · G 水球</span>
+          </div>
+        </div>
+
+        <div class="weapon-dock">
+          <button type="button" class="weapon-slot is-active" id="slot-blaster" onclick="selectWeapon('blaster')">
+            <div class="weapon-slot-key">[1] 水槍</div>
+            <div class="weapon-slot-name">高壓水彈 · 右鍵瞄準</div>
+          </button>
+          <button type="button" class="weapon-slot" id="slot-hammer" onclick="selectWeapon('hammer')">
+            <div class="weapon-slot-key">[2] 近戰大錘</div>
+            <div class="weapon-slot-name">橫掃 · 右鍵蓄力跳劈</div>
+          </button>
+        </div>
+
+        <div class="hud-right-tools">
+          <canvas id="minimap-canvas" width="148" height="148"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Dual-Slider & Haptic Joystick Controls -->
+    <div id="mobile-controls" class="hidden">
+      <div class="touch-zone-left">
+        <div class="touch-slider-strip">
+          <label for="touch-move-slider">移動靈敏</label>
+          <input type="range" id="touch-move-slider" min="60" max="150" value="100" oninput="setTouchMoveGain(this.value)" style="width: 74px;">
+        </div>
+        <div class="joystick-base" id="mobile-joystick">
+          <div class="joystick-knob" id="mobile-joystick-knob"></div>
+        </div>
+      </div>
+      <div class="touch-zone-right">
+        <div class="touch-slider-strip">
+          <label for="touch-look-slider">視角靈敏</label>
+          <input type="range" id="touch-look-slider" min="40" max="200" value="100" oninput="setTouchLookGain(this.value)" style="width: 74px;">
+        </div>
+        <div class="touch-look-pad" id="mobile-look-pad">滑動瞄準 (上下±85°)</div>
+        <div class="touch-btn-grid">
+          <button type="button" class="touch-action-btn" onclick="triggerJump()">跳躍</button>
+          <button type="button" class="touch-action-btn" onclick="toggleCrouch()">壓扁</button>
+          <button type="button" class="touch-action-btn" onclick="throwWaterBomb()">水球</button>
+          <button type="button" class="touch-action-btn" onclick="toggleWeapon()">切武</button>
+          <button type="button" class="touch-action-btn" onclick="reloadWaterGun(playerSlime)">裝填</button>
+          <button type="button" class="touch-action-btn" onclick="triggerEmergencyPurge()">洩水</button>
+          <button type="button" class="touch-action-btn is-fire"
+            ontouchstart="setMobileFire(true)" ontouchend="setMobileFire(false)"
+            onmousedown="setMobileFire(true)" onmouseup="setMobileFire(false)">攻擊</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Scoreboard -->
+    <div id="scoreboard-overlay" class="hidden">
+      <div class="section-head">
+        <h2>即時戰績與積分面板</h2>
+        <button type="button" class="btn-neon is-compact" onclick="toggleScoreboard()">關閉</button>
+      </div>
+      <table class="sb-table">
+        <thead>
+          <tr>
+            <th>陣營 / 玩家</th>
+            <th>形態</th>
+            <th>HP / 上限</th>
+            <th>水量</th>
+            <th>交水分數</th>
+            <th>擊倒</th>
+          </tr>
+        </thead>
+        <tbody id="scoreboard-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Lobby & Giant 3D Map Explorer Overlay -->
+    <div id="lobby-overlay">
+      <div class="lobby-topbar">
+        <div class="brand-title-group">
+          <span class="kicker">LIQUID FIREPOWER // 3D PBR ARENA SYSTEM</span>
+          <h1 class="lobby-title">《液態火力：史萊姆水戰競技》</h1>
+          <p class="lobby-sub">水，是你的彈藥，也是你的戰利品；不管有沒有水，大錘隨時準備正面硬剛！</p>
+        </div>
+        <div class="topbar-actions">
+          <div class="account-chip" id="account-status-chip">
+            <span id="account-display-label">訪客模式：SlimeGuest</span>
+            <button type="button" class="btn-neon is-cyan is-compact" onclick="openGoogleAuthModal()">Google 登入</button>
+          </div>
+          <button type="button" class="btn-neon is-yellow" onclick="quickStart1v1AI()">⚡ 1v1 AI 快速對戰</button>
+          <button type="button" class="btn-neon is-cyan is-compact" id="audio-toggle-btn" onclick="toggleAudioMute()">音效：開</button>
+        </div>
+      </div>
+
+      <div class="lobby-grid">
+        <!-- Left: 10 Maps Switcher -->
+        <div class="neon-panel is-cyan">
+          <div class="section-head">
+            <h2>10 大戰術 PBR 地圖切換（即時 3D 預覽）</h2>
+            <span class="kicker" id="selected-map-summary">MAP 09 · 5v5 巨型盆地</span>
+          </div>
+          <div class="map-grid" id="map-selector-grid"></div>
+
+          <div class="rules-strip">
+            <div class="rule-tile">
+              <strong>1. 搶水 → 突圍 → 交水</strong>
+              中央水池吸滿水量膨脹成重裝形態，突破掩體倒入敵方儲水區換算團隊積分。
+            </div>
+            <div class="rule-tile">
+              <strong>2. 雙武器與緊急洩水</strong>
+              水槍使用獨立 15 發彈匣，按 T 裝填；水量不再限制射擊或水球。按 R 可洩水。
+            </div>
+            <div class="rule-tile">
+              <strong>3. 平滑 FPS & 雙端操控</strong>
+              滑鼠鎖定防甩頭增量過濾，支援 -85°～+85° 仰角與手機雙滑塊震動搖桿。
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Match Settings, Room QR & Launch -->
+        <div class="neon-panel">
+          <div class="section-head">
+            <h2>戰局設定與連線大廳</h2>
+            <span class="kicker" id="room-status-badge">單機 / 房間就緒</span>
+          </div>
+
+          <div class="control-stack">
+            <div class="field-group">
+              <label class="field-label" for="player-nickname-input">玩家暱稱（Google 登入後自動預設為 Email）</label>
+              <input type="text" id="player-nickname-input" class="input-neon" value="SlimeGuest" maxlength="40" oninput="updateNickname(this.value)">
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label class="field-label" for="match-mode-select">對戰人數編制</label>
+                <select id="match-mode-select" class="select-neon" onchange="updateMatchConfig()">
+                  <option value="1v1">1v1 單挑對決</option>
+                  <option value="2v2">2v2 雙人小組</option>
+                  <option value="3v3" selected>3v3 團隊競技</option>
+                  <option value="4v4">4v4 要塞強襲</option>
+                  <option value="5v5">5v5 大規模水戰</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="ai-difficulty-select">智慧 AI 難度</label>
+                <select id="ai-difficulty-select" class="select-neon" onchange="updateMatchConfig()">
+                  <option value="gentle">溫和果凍</option>
+                  <option value="elastic" selected>彈性水兵</option>
+                  <option value="god">液態戰神</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label class="field-label" for="camera-mode-select">預設視角模式</label>
+                <select id="camera-mode-select" class="select-neon" onchange="updateMatchConfig()">
+                  <option value="fps" selected>第一人稱 FPS（平滑防甩頭）</option>
+                  <option value="tps">第三人稱 TPS（史萊姆背影）</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="control-mode-select">操控介面模式</label>
+                <select id="control-mode-select" class="select-neon" onchange="updateMatchConfig()">
+                  <option value="auto" selected>自動偵測 (PC / 手機)</option>
+                  <option value="pc">PC 鍵鼠（FPS Pointer Lock）</option>
+                  <option value="mobile">手機雙搖桿與雙滑塊觸控</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="sens-slider">滑鼠 / 視角靈敏度（已啟用平滑增量過濾）</label>
+              <div class="slider-pair">
+                <input type="range" id="sens-slider" class="range-neon" min="0.3" max="2.5" step="0.1" value="1.0" oninput="syncSensFromSlider(this.value)">
+                <input type="number" id="sens-number" class="input-neon" min="0.3" max="2.5" step="0.1" value="1.0" oninput="syncSensFromNumber(this.value)" style="min-height: 38px;">
+              </div>
+            </div>
+
+            <div class="cta-grid">
+              <button type="button" class="btn-neon is-cyan" onclick="openQrHostModal()">建立房間 (QR Code)</button>
+              <button type="button" class="btn-neon is-cyan" onclick="openQrScannerModal()">📷 相機掃碼進房</button>
+            </div>
+
+            <button type="button" class="btn-neon" onclick="startMatchFromLobby()" style="font-size: 1rem;">
+              🚀 進入選中地圖開始對戰
+            </button>
+
+            <div class="status-note" id="lobby-feedback-note">
+              目前正在即時預覽 3D PBR 地圖光影與動態水面波紋。選擇地圖或點擊「1v1 AI 快速對戰」立即開打！
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Guided Main Menu / Login / Match Setup -->
+    <div id="game-flow-overlay">
+      <div class="flow-shell">
+        <div class="flow-step"><i class="active" id="flow-dot-1"></i><i id="flow-dot-2"></i><i id="flow-dot-3"></i><i id="flow-dot-4"></i><i id="flow-dot-5"></i></div>
+        <section class="flow-screen is-active" id="flow-home">
+          <div class="flow-kicker">LIQUID FIREPOWER · SLIME ARENA</div>
+          <h1 class="flow-title">液態火力</h1>
+          <p class="flow-desc">集結你的史萊姆小隊，展開水戰競技！</p>
+          <div class="flow-battle-art"><div class="flow-slime blue"></div><div class="flow-vs">VS</div><div class="flow-slime pink"></div></div>
+          <div class="flow-actions"><button class="flow-btn" onclick="flowGo('login')">PLAY　開始遊戲</button></div>
+        </section>
+        <section class="flow-screen" id="flow-login">
+          <div class="flow-kicker">PLAYER ID</div><h2 class="flow-title">登入遊戲</h2><p class="flow-desc">選擇登入方式，開始你的史萊姆戰鬥旅程。</p>
+          <div class="flow-choice-grid" style="max-width:560px">
+            <button class="flow-choice" onclick="flowGoogleLogin()">🌐 Google 登入<small>使用已設定的 Google OAuth 登入</small></button>
+            <button class="flow-choice" onclick="flowGuestLogin()">👤 訪客遊玩<small>不需註冊，直接開始遊戲</small></button>
+          </div>
+          <div class="flow-notice" id="flow-login-notice">Google 官方授權登入；需先在 Supabase 啟用 Google Provider 並部署至 HTTPS。訪客模式可直接使用。</div>
+          <div class="flow-actions"><button class="flow-btn alt" onclick="flowGo('home')">返回</button></div>
+        </section>
+        <section class="flow-screen" id="flow-target">
+          <div class="flow-kicker">MATCH TYPE</div><h2 class="flow-title">選擇遊玩對象</h2><p class="flow-desc">選擇你想參加的戰局類型。</p>
+          <div class="flow-choice-grid">
+            <button class="flow-choice" data-target="players" onclick="flowChooseTarget('players',this)">🌍 與其他玩家遊玩<small>線上公開配對</small></button>
+            <button class="flow-choice" data-target="friends" onclick="flowChooseTarget('friends',this)">🤝 與朋友遊玩<small>建立或加入朋友房間</small></button>
+            <button class="flow-choice" data-target="ai" class="flow-choice selected" onclick="flowChooseTarget('ai',this)">🤖 與 AI 遊玩<small>單機對戰，由 AI 參與戰鬥</small></button>
+          </div>
+          <div class="flow-actions"><button class="flow-btn alt" onclick="flowGo('login')">返回</button><button class="flow-btn" onclick="flowNextToTeams()">下一步</button></div>
+        </section>
+        <section class="flow-screen" id="flow-teams">
+          <div class="flow-kicker">TEAM SIZE</div><h2 class="flow-title">選擇對戰人數</h2><p class="flow-desc">選擇每隊人數，雙方隊伍人數相同。</p>
+          <div class="flow-choice-grid">
+            <button class="flow-choice selected" data-size="1v1" onclick="flowChooseSize('1v1',this)">1 VS 1<small>單挑對決</small></button>
+            <button class="flow-choice" data-size="2v2" onclick="flowChooseSize('2v2',this)">2 VS 2<small>雙人小隊</small></button>
+            <button class="flow-choice" data-size="3v3" onclick="flowChooseSize('3v3',this)">3 VS 3<small>三人小隊</small></button>
+            <button class="flow-choice" data-size="4v4" onclick="flowChooseSize('4v4',this)">4 VS 4<small>四人小隊</small></button>
+          </div>
+          <div class="flow-actions"><button class="flow-btn alt" onclick="flowGo('target')">返回</button><button class="flow-btn" onclick="flowOpenMaps()">選擇地圖</button></div>
+        </section>
+        <section class="flow-screen" id="flow-maps">
+          <div class="flow-kicker">SELECT ARENA</div><h2 class="flow-title">選擇地圖</h2><p class="flow-desc" id="flow-map-desc">選擇你想進行戰鬥的競技場。</p>
+          <div class="flow-map-grid" id="flow-map-grid"></div>
+          <div class="flow-notice" id="flow-mode-notice"></div>
+          <div class="flow-actions"><button class="flow-btn alt" onclick="flowGo('teams')">返回</button><button class="flow-btn" id="flow-launch-btn" onclick="flowLaunchMatch()">進入戰場</button></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Google OAuth status modal -->
+    <div id="google-auth-modal" class="modal-overlay hidden">
+      <div class="modal-box is-cyan">
+        <div class="modal-header"><h3>Google 安全登入</h3><button type="button" class="btn-neon is-compact" onclick="closeModal('google-auth-modal')">關閉</button></div>
+        <p style="margin:0;font-size:.85rem;color:var(--on-surface-variant)">請使用 Google 官方授權頁面登入。遊戲不會要求你在此輸入 Google 密碼。</p>
+        <span id="google-auth-msg" style="font-size:.78rem;color:var(--error)"></span>
+        <div class="cta-grid"><button type="button" class="btn-neon is-cyan" onclick="flowGoogleLogin()">使用 Google 帳號登入</button><button type="button" class="btn-neon" onclick="skipGoogleAsGuest()">訪客試玩</button></div>
+      </div>
+    </div>
+
+    <!-- QR Host Room Modal -->
+    <div id="qr-host-modal" class="modal-overlay hidden">
+      <div class="modal-box is-cyan">
+        <div class="modal-header">
+          <h3>房主連線 QR Code</h3>
+          <button type="button" class="btn-neon is-compact" onclick="closeModal('qr-host-modal')">關閉</button>
+        </div>
+        <p style="margin: 0; font-size: 0.85rem; color: var(--on-surface-variant);">
+          請隊友或對手在大廳點擊「相機掃碼進房」，掃描下方 QR Code 即可同步鎖定地圖與房號秒連入房！
+        </p>
+        <div class="qr-canvas-wrap">
+          <canvas id="qr-host-canvas" width="220" height="220"></canvas>
+        </div>
+        <div style="text-align: center; font-family: var(--font-label);">
+          <div style="font-size: 1.15rem; color: var(--secondary);" id="qr-room-code-text">房號：LF-8824</div>
+          <div style="font-size: 0.78rem; color: var(--on-surface-variant);" id="qr-room-map-text">地圖：09 巨型大峽谷盆地</div>
+        </div>
+        <button type="button" class="btn-neon is-cyan" onclick="copyRoomPayload()">複製房號與邀戰指令</button>
+      </div>
+    </div>
+
+    <!-- Camera QR Scanner Modal -->
+    <div id="qr-scanner-modal" class="modal-overlay hidden">
+      <div class="modal-box is-cyan">
+        <div class="modal-header">
+          <h3>相機鏡頭 QR Code 掃碼進房</h3>
+          <button type="button" class="btn-neon is-compact" onclick="closeQrScannerModal()">關閉</button>
+        </div>
+        <div class="camera-viewport">
+          <video id="qr-video" autoplay playsinline muted></video>
+          <div class="scan-reticle"></div>
+        </div>
+        <div id="qr-scanner-status" class="status-note">正在請求相機權限… 將鏡頭對準房主螢幕上的 QR Code。</div>
+
+        <div class="field-group">
+          <label class="field-label" for="manual-room-input">無鏡頭或桌面測試：手動輸入房號 / QR Payload</label>
+          <div style="display: flex; gap: var(--space-xs);">
+            <input type="text" id="manual-room-input" class="input-neon" placeholder="LF-8824 或 LFIRE:ROOM:LF-8824:MAP:8">
+            <button type="button" class="btn-neon is-cyan" onclick="joinRoomManual()" style="white-space: nowrap;">連線</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn-neon is-yellow" onclick="simulateQrScanJoin()">模擬掃碼測試：秒連房主戰局</button>
+      </div>
+    </div>
+
+    <!-- Match End Result Modal -->
+    <div id="match-result-modal" class="modal-overlay hidden">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3 id="result-title">戰局結算</h3>
+          <span class="kicker" id="result-map-label">MAP</span>
+        </div>
+        <div style="display: flex; justify-content: space-around; padding: var(--space-md); background: var(--surface-container-low); border-radius: var(--rounded);">
+          <div class="team-score-box">
+            <span class="team-score-label">藍鯨果凍</span>
+            <span class="team-score-val is-ally" id="result-ally-score">0</span>
+          </div>
+          <div class="team-score-box">
+            <span class="team-score-label">霓虹莓果</span>
+            <span class="team-score-val is-enemy" id="result-enemy-score">0</span>
+          </div>
+        </div>
+        <p id="result-summary-text" style="margin: 0; color: var(--on-surface-variant); font-size: 0.9rem;"></p>
+        <div class="cta-grid">
+          <button type="button" class="btn-neon is-cyan" onclick="restartCurrentMatch()">再戰一場</button>
+          <button type="button" class="btn-neon" onclick="returnToLobby()">返回大廳選圖</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    /* ============================================================
+       1. 10 TACTICAL 3D PBR MAPS CATALOG
+       ============================================================ */
+    const MAPS_CATALOG = [
+      {
+        id: 0, code: `01`, name: `微型水池擂台`, tier: `1v1`, mode: `1v1`,
+        sizeLabel: `54 × 54m`, width: 54, depth: 54, cliffHeight: 14, targetScore: 240,
+        poolRadius: 7.5, sunColor: 0xffd2a6, fogColor: 0x101626, rockTint: 0x3f4756, sandTint: 0x262c38,
+        theme: `arena`, desc: `緊湊雙側鋼鐵掩體與中央圓形蓄水井，專為 1v1 近距博弈打造。`
+      },
+      {
+        id: 1, code: `02`, name: `雙塔峽谷吊橋`, tier: `1v1`, mode: `1v1`,
+        sizeLabel: `68 × 46m`, width: 68, depth: 46, cliffHeight: 18, targetScore: 260,
+        poolRadius: 7.0, sunColor: 0xffb38a, fogColor: 0x171222, rockTint: 0x5c3e36, sandTint: 0x382825,
+        theme: `bridge`, desc: `狹長紅岩峽谷與鋼構中央棧橋，高低差狙擊與橋下繞行對決。`
+      },
+      {
+        id: 2, code: `03`, name: `地下蓄水庫`, tier: `2v2`, mode: `2v2`,
+        sizeLabel: `82 × 82m`, width: 82, depth: 82, cliffHeight: 19, targetScore: 360,
+        poolRadius: 9.5, sunColor: 0x99f0ff, fogColor: 0x0b1620, rockTint: 0x35434c, sandTint: 0x1f2b33,
+        theme: `cistern`, desc: `工業鋼柱與雙側高架蓄水槽堡壘，充滿金屬反射與深水通道。`
+      },
+      {
+        id: 3, code: `04`, name: `翡翠岩柱林`, tier: `2v2`, mode: `2v2`,
+        sizeLabel: `92 × 92m`, width: 92, depth: 92, cliffHeight: 22, targetScore: 380,
+        poolRadius: 10.5, sunColor: 0xd9ffd6, fogColor: 0x0e1d1c, rockTint: 0x344a42, sandTint: 0x23332d,
+        theme: `pillars`, desc: `天然玄武岩柱林立於清澈湖泊四周，極佳的轉角大錘埋伏戰場。`
+      },
+      {
+        id: 4, code: `05`, name: `雙層水槽堡壘`, tier: `3v3`, mode: `3v3`,
+        sizeLabel: `116 × 100m`, width: 116, depth: 100, cliffHeight: 24, targetScore: 500,
+        poolRadius: 12.5, sunColor: 0xffe4b8, fogColor: 0x131624, rockTint: 0x484d5e, sandTint: 0x2a2f3d,
+        theme: `fortress`, desc: `立體雙層高架鋼橋連接左右堡壘，斜坡衝鋒與立體火力交叉網。`
+      },
+      {
+        id: 5, code: `06`, name: `日落紅岩峽谷`, tier: `3v3`, mode: `3v3`,
+        sizeLabel: `136 × 112m`, width: 136, depth: 112, cliffHeight: 28, targetScore: 540,
+        poolRadius: 13.0, sunColor: 0xff9b6a, fogColor: 0x1e131a, rockTint: 0x6b4135, sandTint: 0x422a24,
+        theme: `canyon`, desc: `壯闊赭紅砂岩峭壁、多條側翼高地坡道與中央峽谷深水池。`
+      },
+      {
+        id: 6, code: `07`, name: `潮汐反應爐環`, tier: `4v4`, mode: `4v4`,
+        sizeLabel: `154 × 130m`, width: 154, depth: 130, cliffHeight: 26, targetScore: 660,
+        poolRadius: 15.0, sunColor: 0xa6f7ff, fogColor: 0x0d1522, rockTint: 0x394457, sandTint: 0x202736,
+        theme: `reactor`, desc: `巨型環形金屬反應堤防環繞能量水池，兼具高台制空權與掩體通道。`
+      },
+      {
+        id: 7, code: `08`, name: `冰川裂谷遺跡`, tier: `4v4`, mode: `4v4`,
+        sizeLabel: `172 × 140m`, width: 172, depth: 140, cliffHeight: 30, targetScore: 700,
+        poolRadius: 16.0, sunColor: 0xd6f3ff, fogColor: 0x101c2b, rockTint: 0x4a5e73, sandTint: 0x2c3b4a,
+        theme: `glacier`, desc: `高反射冰岩峽谷與古代導水橋墩，水波光影折射極具沉浸感。`
+      },
+      {
+        id: 8, code: `09`, name: `巨型大峽谷盆地`, tier: `5v5 超大`, mode: `5v5`,
+        sizeLabel: `210 × 170m`, width: 210, depth: 170, cliffHeight: 36, targetScore: 850,
+        poolRadius: 19.5, sunColor: 0xffcfa3, fogColor: 0x131726, rockTint: 0x574843, sandTint: 0x332c2a,
+        theme: `giant_basin`, desc: `旗艦超大型立體盆地！高聳峽谷岩壁、瀑布水槽堡壘、雙層斜坡與天然岩柱陣。`
+      },
+      {
+        id: 9, code: `10`, name: `泰坦水壩要塞`, tier: `5v5 終極`, mode: `5v5`,
+        sizeLabel: `230 × 180m`, width: 230, depth: 180, cliffHeight: 38, targetScore: 950,
+        poolRadius: 21.0, sunColor: 0xc2e9ff, fogColor: 0x0d1320, rockTint: 0x414a59, sandTint: 0x252c38,
+        theme: `titan_dam`, desc: `終極巨型水利大壩戰場！三層立體鋼鐵堡壘甲板與廣闊蓄水低谷大決戰。`
+      }
+    ];
+
+    // Supabase Google OAuth. Publishable key is intended for browser use; keep RLS enabled.
+    const SUPABASE_URL = `https://qcdktkttvhkhdebqetik.supabase.co`;
+    const SUPABASE_PUBLISHABLE_KEY = `sb_publishable_UfQaNcj5wYFQOQwvfQItZw__cKp5HLL`;
+    const supabaseClient = (window.supabase && window.supabase.createClient)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
+
+    /* ============================================================
+       2. GLOBAL APP & GAME STATE
+       ============================================================ */
+    const appState = {
+      nickname: `SlimeGuest`,
+      googleEmail: null,
+      selectedMapId: 8, // Default: Giant Realistic 3D Basin
+      matchMode: `3v3`,
+      aiDifficulty: `elastic`,
+      cameraMode: `fps`,
+      controlMode: `auto`,
+      sensitivity: 1.0,
+      touchMoveGain: 1.0,
+      touchLookGain: 1.0,
+      muted: false,
+      roomCode: `LF-8824`,
+      matchesPlayed: 0,
+      playTarget: `ai`,
+      teamSize: `1v1`
+    };
+
+    const runtime = {
+      inMatch: false,
+      matchTimeLeft: 180,
+      overtimeCount: 0,
+      isOvertime: false,
+      isSurge: false,
+      allyScore: 0,
+      enemyScore: 0,
+      targetScore: 500,
+      scoreboardOpen: false,
+      activeWeapon: `blaster`, // 'blaster' | 'hammer'
+      isADS: false,
+      isCrouching: false,
+      isSprinting: false,
+      interactProgress: 0,
+      interactType: null,
+      mobileInteractHeld: false,
+      mobileFireHeld: false,
+      hitMarkerTimer: 0,
+      keys: {},
+      cameraPitch: -0.05,
+      cameraYaw: Math.PI / 2,
+      targetPitch: -0.05,
+      targetYaw: Math.PI / 2,
+      pointerLockTime: 0,
+      isDraggingLook: false,
+      lastDragX: 0,
+      lastDragY: 0,
+      joyVecX: 0,
+      joyVecY: 0,
+      joyActive: false,
+      lookTouchId: null,
+      lookLastX: 0,
+      lookLastY: 0,
+      qrStream: null,
+      qrScanRaf: 0,
+      audioCtx: null
+    };
+
+    /* ============================================================
+       3. WEB AUDIO PROCEDURAL SOUND ENGINE
+       ============================================================ */
+    function ensureAudioCtx() {
+      if (appState.muted) return null;
+      if (!runtime.audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) runtime.audioCtx = new AudioCtx();
+      }
+      if (runtime.audioCtx && runtime.audioCtx.state === `suspended`) {
+        runtime.audioCtx.resume().catch(() => {});
+      }
+      return runtime.audioCtx;
+    }
+
+    function playSound(kind) {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (kind === `shoot`) {
+        osc.type = `sine`;
+        osc.frequency.setValueAtTime(640, now);
+        osc.frequency.exponentialRampToValueAtTime(190, now + 0.11);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (kind === `hammer`) {
+        osc.type = `triangle`;
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.22);
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      } else if (kind === `hit`) {
+        osc.type = `square`;
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.06);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      } else if (kind === `bomb`) {
+        osc.type = `sawtooth`;
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(35, now + 0.35);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      } else if (kind === `score`) {
+        osc.type = `sine`;
+        osc.frequency.setValueAtTime(523, now);
+        osc.frequency.setValueAtTime(784, now + 0.08);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } else if (kind === `purge`) {
+        osc.type = `sine`;
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.26);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+        osc.start(now);
+        osc.stop(now + 0.27);
+      }
+    }
+
+    /* ============================================================
+       4. PURE-JS REAL QR CODE GENERATOR (VERSION 2 / 3 BYTE MODE)
+       ============================================================ */
+    const QR_GF_EXP = new Uint8Array(512);
+    const QR_GF_LOG = new Uint8Array(256);
+    (function initGalois() {
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        QR_GF_EXP[i] = x;
+        QR_GF_LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) QR_GF_EXP[i] = QR_GF_EXP[i - 255];
+    })();
+
+    function qrGfMul(a, b) {
+      if (a === 0 || b === 0) return 0;
+      return QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]];
+    }
+
+    function qrRsEncode(dataBytes, ecCount) {
+      let gen = [1];
+      for (let i = 0; i < ecCount; i++) {
+        const next = new Array(gen.length + 1).fill(0);
+        const factor = QR_GF_EXP[i];
+        for (let j = 0; j < gen.length; j++) {
+          next[j] ^= gen[j];
+          next[j + 1] ^= qrGfMul(gen[j], factor);
+        }
+        gen = next;
+      }
+      const res = new Array(dataBytes.length + ecCount).fill(0);
+      for (let i = 0; i < dataBytes.length; i++) res[i] = dataBytes[i];
+      for (let i = 0; i < dataBytes.length; i++) {
+        const coef = res[i];
+        if (coef !== 0) {
+          for (let j = 0; j < gen.length; j++) {
+            res[i + j] ^= qrGfMul(gen[j], coef);
+          }
+        }
+      }
+      return res.slice(dataBytes.length);
+    }
+
+    function buildQrMatrix(text) {
+      // Version 3-L: 29x29 modules, 55 data codewords, 15 EC codewords (fits up to 53 bytes)
+      const size = 29;
+      const totalDataCw = 55;
+      const ecCw = 15;
+      const bytes = Array.from(new TextEncoder().encode(text)).slice(0, 52);
+
+      const bits = [];
+      const pushBits = (val, len) => {
+        for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+      };
+      pushBits(0b0100, 4); // Byte mode
+      pushBits(bytes.length, 8);
+      for (const b of bytes) pushBits(b, 8);
+      pushBits(0, Math.min(4, totalDataCw * 8 - bits.length));
+      while (bits.length % 8 !== 0) bits.push(0);
+
+      const dataCw = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let v = 0;
+        for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+        dataCw.push(v);
+      }
+      const padBytes = [0xec, 0x11];
+      let pIdx = 0;
+      while (dataCw.length < totalDataCw) {
+        dataCw.push(padBytes[pIdx % 2]);
+        pIdx++;
+      }
+
+      const ec = qrRsEncode(dataCw, ecCw);
+      const allCw = dataCw.concat(ec);
+      const allBits = [];
+      for (const cw of allCw) {
+        for (let i = 7; i >= 0; i--) allBits.push((cw >> i) & 1);
+      }
+      for (let i = 0; i < 7; i++) allBits.push(0); // Version 3 remainder bits
+
+      const mat = Array.from({ length: size }, () => new Array(size).fill(-1));
+      const reserved = Array.from({ length: size }, () => new Array(size).fill(false));
+
+      const setFixed = (r, c, val) => {
+        if (r >= 0 && r < size && c >= 0 && c < size) {
+          mat[r][c] = val;
+          reserved[r][c] = true;
+        }
+      };
+
+      const drawFinder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r;
+            const cc = c0 + c;
+            if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+            const inside = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+            const val = inside && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) ? 1 : 0;
+            setFixed(rr, cc, val);
+          }
+        }
+      };
+      drawFinder(0, 0);
+      drawFinder(0, size - 7);
+      drawFinder(size - 7, 0);
+
+      // Alignment pattern for Version 3 at (22, 22)
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -2; c <= 2; c++) {
+          const val = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : 0;
+          setFixed(22 + r, 22 + c, val);
+        }
+      }
+
+      // Timing patterns
+      for (let i = 8; i < size - 8; i++) {
+        const v = i % 2 === 0 ? 1 : 0;
+        if (!reserved[6][i]) setFixed(6, i, v);
+        if (!reserved[i][6]) setFixed(i, 6, v);
+      }
+      setFixed(size - 8, 8, 1);
+
+      // Reserve format info
+      for (let i = 0; i < 9; i++) {
+        if (!reserved[8][i]) { reserved[8][i] = true; mat[8][i] = 0; }
+        if (!reserved[i][8]) { reserved[i][8] = true; mat[i][8] = 0; }
+      }
+      for (let i = size - 8; i < size; i++) {
+        if (!reserved[8][i]) { reserved[8][i] = true; mat[8][i] = 0; }
+        if (!reserved[i][8]) { reserved[i][8] = true; mat[i][8] = 0; }
+      }
+
+      // Place data bits in zig-zag
+      let bitIdx = 0;
+      let up = true;
+      for (let col = size - 1; col > 0; col -= 2) {
+        if (col === 6) col--;
+        for (let step = 0; step < size; step++) {
+          const r = up ? size - 1 - step : step;
+          for (let dx = 0; dx < 2; dx++) {
+            const c = col - dx;
+            if (!reserved[r][c]) {
+              const bit = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+              // Mask pattern 0: (r + c) % 2 === 0
+              mat[r][c] = ((r + c) % 2 === 0) ? (bit ^ 1) : bit;
+            }
+          }
+        }
+        up = !up;
+      }
+
+      // Format info for EC Level L (01) + Mask 0 (000) -> 0x77c4
+      const fmt = 0x77c4;
+      for (let i = 0; i < 15; i++) {
+        const b = (fmt >> (14 - i)) & 1;
+        if (i < 6) mat[8][i] = b;
+        else if (i < 8) mat[8][i + 1] = b;
+        else mat[size - 15 + i][8] = b;
+
+        if (i < 8) mat[size - 1 - i][8] = b;
+        else if (i === 8) mat[7][8] = b;
+        else mat[14 - i][8] = b;
+      }
+      return mat;
+    }
+
+    function renderQrToCanvas(canvas, text) {
+      if (!canvas) return;
+      const ctx = canvas.getContext(`2d`);
+      const mat = buildQrMatrix(text);
+      const size = mat.length;
+      const margin = 2;
+      const cell = Math.floor(canvas.width / (size + margin * 2));
+      const offset = Math.floor((canvas.width - size * cell) / 2);
+
+      ctx.fillStyle = `#ffffff`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = `#0a0a12`;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (mat[r][c] === 1) {
+            ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+          }
+        }
+      }
+    }
+
+    /* ============================================================
+       5. PROCEDURAL PBR TEXTURES & ENVIRONMENT ENGINE (THREE.JS)
+       ============================================================ */
+    let renderer, scene, camera, pmremGen;
+    let pbrMats = {};
+    let arenaGroup = null;
+    let waterMesh = null;
+    let waterBasePositions = null;
+    let waterfallStreams = [];
+    let ambientParticles = null;
+    let sunLight = null;
+    let currentMapDef = MAPS_CATALOG[8];
+    let currentObstacles = [];
+    let slimes = [];
+    let projectiles = [];
+    let waterBombs = [];
+    let droplets = [];
+    let splashParticles = [];
+    let playerSlime = null;
+    let fpsViewmodelGroup = null;
+    let fpsBlasterMesh = null;
+    let fpsHammerMesh = null;
+    let hammerAnimTimer = 0;
+    let blasterRecoil = 0;
+    let mainClock = null;
+
+    function hash2D(x, y) {
+      const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
+
+    function valueNoise(x, y) {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const a = hash2D(ix, iy);
+      const b = hash2D(ix + 1, iy);
+      const c = hash2D(ix, iy + 1);
+      const d = hash2D(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+
+    function fbmNoise(x, y, octaves) {
+      let v = 0;
+      let amp = 0.5;
+      let freq = 1;
+      for (let i = 0; i < octaves; i++) {
+        v += amp * valueNoise(x * freq, y * freq);
+        freq *= 2.02;
+        amp *= 0.5;
+      }
+      return v;
+    }
+
+    function makeCanvasTex(size, drawFn, repeatX, repeatY) {
+      const c = document.createElement(`canvas`);
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext(`2d`);
+      drawFn(ctx, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX || 1, repeatY || 1);
+      return tex;
+    }
+
+    function buildPbrAssets() {
+      // 1. Canyon Rock Albedo + Bump + Roughness
+      const rockColor = makeCanvasTex(256, (ctx, s) => {
+        const img = ctx.createImageData(s, s);
+        for (let y = 0; y < s; y++) {
+          for (let x = 0; x < s; x++) {
+            const n = fbmNoise(x * 0.04, y * 0.04, 4);
+            const strata = Math.sin(y * 0.14 + n * 5.0) * 0.5 + 0.5;
+            const grain = hash2D(x, y) * 18;
+            const base = 96 + n * 80 + strata * 34 + grain;
+            const idx = (y * s + x) * 4;
+            img.data[idx] = Math.min(255, base * 1.04);
+            img.data[idx + 1] = Math.min(255, base * 0.96);
+            img.data[idx + 2] = Math.min(255, base * 0.92);
+            img.data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }, 6, 6);
+      rockColor.colorSpace = THREE.SRGBColorSpace;
+
+      const rockBump = makeCanvasTex(256, (ctx, s) => {
+        const img = ctx.createImageData(s, s);
+        for (let y = 0; y < s; y++) {
+          for (let x = 0; x < s; x++) {
+            const n = fbmNoise(x * 0.05, y * 0.05, 4);
+            const crack = Math.abs(Math.sin(y * 0.12 + n * 6.0));
+            const v = Math.floor((n * 0.7 + crack * 0.3) * 255);
+            const idx = (y * s + x) * 4;
+            img.data[idx] = v;
+            img.data[idx + 1] = v;
+            img.data[idx + 2] = v;
+            img.data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }, 6, 6);
+
+      // 2. Tactical Brushed Steel / Bunker Plates
+      const metalColor = makeCanvasTex(256, (ctx, s) => {
+        ctx.fillStyle = `#2a3242`;
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = `#161b26`;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, s - 8, s - 8);
+        ctx.strokeRect(4, s / 2, s - 8, s / 2 - 4);
+        ctx.fillStyle = `#48546b`;
+        for (let i = 18; i < s; i += 44) {
+          ctx.fillRect(14, i, 5, 5);
+          ctx.fillRect(s - 19, i, 5, 5);
+        }
+        // Subtle hazard stripe bottom
+        ctx.fillStyle = `#00ffcc33`;
+        ctx.fillRect(8, s - 16, s - 16, 4);
+      }, 2, 2);
+      metalColor.colorSpace = THREE.SRGBColorSpace;
+
+      const metalRough = makeCanvasTex(256, (ctx, s) => {
+        ctx.fillStyle = `#585858`;
+        ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 2) {
+          ctx.fillStyle = y % 4 === 0 ? `#444444` : `#6c6c6c`;
+          ctx.fillRect(0, y, s, 1);
+        }
+      }, 2, 2);
+
+      // 3. Water Normal Ripple Map
+      const waterNormal = makeCanvasTex(256, (ctx, s) => {
+        const img = ctx.createImageData(s, s);
+        for (let y = 0; y < s; y++) {
+          for (let x = 0; x < s; x++) {
+            const nx = Math.sin(x * 0.14 + y * 0.08) * 0.4 + Math.cos(x * 0.07 - y * 0.12) * 0.4;
+            const ny = Math.cos(y * 0.14 - x * 0.06) * 0.4 + Math.sin(x * 0.09 + y * 0.11) * 0.4;
+            const idx = (y * s + x) * 4;
+            img.data[idx] = Math.floor((nx * 0.5 + 0.5) * 255);
+            img.data[idx + 1] = Math.floor((ny * 0.5 + 0.5) * 255);
+            img.data[idx + 2] = 240;
+            img.data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }, 5, 5);
+
+      pbrMats = {
+        rockColor,
+        rockBump,
+        metalColor,
+        metalRough,
+        waterNormal
+      };
+    }
+
+    function createSkyEnvMap(mapDef) {
+      if (!pmremGen) return null;
+      const c = document.createElement(`canvas`);
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext(`2d`);
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, `#060914`);
+      grad.addColorStop(0.42, `#162238`);
+      grad.addColorStop(0.55, `#` + mapDef.sunColor.toString(16).padStart(6, `0`));
+      grad.addColorStop(0.68, `#1b202e`);
+      grad.addColorStop(1, `#0a0c14`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+
+      // Glowing atmospheric sun disc for PBR specular reflections
+      const sunGrad = ctx.createRadialGradient(340, 128, 4, 340, 128, 72);
+      sunGrad.addColorStop(0, `rgba(255, 250, 235, 1)`);
+      sunGrad.addColorStop(0.35, `rgba(255, 210, 160, 0.55)`);
+      sunGrad.addColorStop(1, `rgba(255, 210, 160, 0)`);
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(260, 50, 160, 160);
+
+      const envTex = new THREE.CanvasTexture(c);
+      envTex.mapping = THREE.EquirectangularReflectionMapping;
+      envTex.colorSpace = THREE.SRGBColorSpace;
+      const rt = pmremGen.fromEquirectangular(envTex);
+      envTex.dispose();
+      return rt.texture;
+    }
+
+    /* ============================================================
+       6. ANALYTICAL TERRAIN HEIGHTFIELD & GIANT 3D MAP BUILDER
+       ============================================================ */
+    function getTerrainHeight(x, z, mapDef) {
+      const hw = mapDef.width * 0.5;
+      const hd = mapDef.depth * 0.5;
+      const nx = x / hw;
+      const nz = z / hd;
+      const edgeDist = Math.max(Math.abs(nx), Math.abs(nz));
+
+      // Steep realistic canyon perimeter walls
+      let h = 0;
+      if (edgeDist > 0.78) {
+        const t = (edgeDist - 0.78) / 0.22;
+        const crag = fbmNoise(x * 0.08 + mapDef.id * 7, z * 0.08, 3);
+        h += Math.pow(t, 1.55) * mapDef.cliffHeight * (0.75 + crag * 0.65);
+      }
+
+      // Central depressed water reservoir basin
+      const rCenter = Math.hypot(x, z);
+      if (rCenter < mapDef.poolRadius + 4.5) {
+        const basinT = Math.max(0, 1 - rCenter / (mapDef.poolRadius + 4.5));
+        h -= basinT * 2.1;
+      }
+
+      // Flanking natural rocky ridges & side terraces for tactical elevation
+      const ridgeNoise = fbmNoise(x * 0.035 + 11.3 + mapDef.id * 3, z * 0.035 + 5.1, 3);
+      const flank = Math.max(0, Math.abs(nz) - 0.28) * 1.4;
+      if (rCenter > mapDef.poolRadius + 6 && Math.abs(nx) < 0.74) {
+        h += flank * ridgeNoise * 5.2;
+      }
+
+      // Keep team base pads flat & accessible
+      const baseX = hw * 0.72;
+      if (Math.hypot(Math.abs(x) - baseX, z) < 13) {
+        h = Math.min(h, 0.35);
+      }
+
+      return h;
+    }
+
+    function addBoxObstacle(group, x, y, z, w, h, d, mat, tag) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y + h * 0.5, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+
+      currentObstacles.push({
+        minX: x - w * 0.5,
+        maxX: x + w * 0.5,
+        minY: y,
+        maxY: y + h,
+        minZ: z - d * 0.5,
+        maxZ: z + d * 0.5,
+        tag: tag || `solid`
+      });
+      return mesh;
+    }
+
+    function addRockSpire(group, x, y, z, radius, height, mat) {
+      const geo = new THREE.CylinderGeometry(radius * 0.55, radius, height, 7, 2);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const n = hash2D(vx + x, vz + z) * 0.28 + 0.86;
+        pos.setXYZ(i, vx * n, vy, vz * n);
+      }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y + height * 0.5 - 0.5, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+
+      const cr = radius * 0.78;
+      currentObstacles.push({
+        minX: x - cr, maxX: x + cr,
+        minY: y - 1, maxY: y + height - 0.5,
+        minZ: z - cr, maxZ: z + cr,
+        tag: `rock`
+      });
+    }
+
+    function buildMapGeometry(mapDef) {
+      if (!scene) return;
+      if (arenaGroup) {
+        scene.remove(arenaGroup);
+      }
+      currentMapDef = mapDef;
+      currentObstacles = [];
+      waterfallStreams = [];
+      arenaGroup = new THREE.Group();
+
+      // Update atmosphere & PBR sky reflections
+      scene.fog = new THREE.FogExp2(mapDef.fogColor, mapDef.width > 150 ? 0.0052 : 0.0072);
+      scene.background = new THREE.Color(mapDef.fogColor);
+      const envTex = createSkyEnvMap(mapDef);
+      if (envTex) scene.environment = envTex;
+      if (sunLight) {
+        sunLight.color.setHex(mapDef.sunColor);
+        const sBound = mapDef.width * 0.6;
+        sunLight.shadow.camera.left = -sBound;
+        sunLight.shadow.camera.right = sBound;
+        sunLight.shadow.camera.top = sBound;
+        sunLight.shadow.camera.bottom = -sBound;
+        sunLight.shadow.camera.updateProjectionMatrix();
+      }
+
+      // PBR Materials themed for active map
+      const terrainMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        map: pbrMats.rockColor,
+        bumpMap: pbrMats.rockBump,
+        bumpScale: 0.45,
+        roughness: 0.86,
+        metalness: 0.08,
+        side: mapDef.id === 8 ? THREE.DoubleSide : THREE.FrontSide
+      });
+      const cliffRockMat = new THREE.MeshStandardMaterial({
+        color: mapDef.rockTint,
+        map: pbrMats.rockColor,
+        bumpMap: pbrMats.rockBump,
+        bumpScale: 0.65,
+        roughness: 0.82,
+        metalness: 0.1
+      });
+      const metalMat = new THREE.MeshStandardMaterial({
+        color: 0x8ea0b8,
+        map: pbrMats.metalColor,
+        roughnessMap: pbrMats.metalRough,
+        roughness: 0.35,
+        metalness: 0.82
+      });
+      const allyGlowMat = new THREE.MeshStandardMaterial({
+        color: 0x00ffcc, emissive: 0x00cca3, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.6
+      });
+      const enemyGlowMat = new THREE.MeshStandardMaterial({
+        color: 0xff2d78, emissive: 0xd9185d, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.6
+      });
+
+      // 1. Displaced PBR Canyon Terrain Mesh
+      const segX = mapDef.id === 8 ? 152 : 76;
+      const segZ = mapDef.id === 8 ? 124 : 64;
+      const terrainGeo = new THREE.PlaneGeometry(mapDef.width * 1.18, mapDef.depth * 1.18, segX, segZ);
+      terrainGeo.rotateX(-Math.PI / 2);
+      const tPos = terrainGeo.attributes.position;
+      const colors = new Float32Array(tPos.count * 3);
+      const colLow = new THREE.Color(mapDef.sandTint);
+      const colCliff = new THREE.Color(mapDef.rockTint);
+      const colWet = new THREE.Color(0x162936);
+
+      for (let i = 0; i < tPos.count; i++) {
+        const vx = tPos.getX(i);
+        const vz = tPos.getZ(i);
+        const vy = getTerrainHeight(vx, vz, mapDef);
+        tPos.setY(i, vy);
+
+        let c = colLow.clone();
+        if (vy < -0.25) c.lerp(colWet, 0.78);
+        else if (vy > 2.2) c.lerp(colCliff, Math.min(1, (vy - 2.2) / 10));
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+      terrainGeo.setAttribute(`color`, new THREE.BufferAttribute(colors, 3));
+      terrainGeo.computeVertexNormals();
+      const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+      terrainMesh.receiveShadow = true;
+      arenaGroup.add(terrainMesh);
+
+      // 2. Realistic PBR Central Water Surface (Ripples + Reflections)
+      const waterGeo = new THREE.CircleGeometry(mapDef.poolRadius + 3.2, 48);
+      waterGeo.rotateX(-Math.PI / 2);
+      waterBasePositions = Float32Array.from(waterGeo.attributes.position.array);
+      const waterMat = new THREE.MeshPhysicalMaterial({
+        color: 0x0ea5e9,
+        emissive: 0x063654,
+        emissiveIntensity: 0.32,
+        normalMap: pbrMats.waterNormal,
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        roughness: 0.08,
+        metalness: 0.12,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
+        transparent: true,
+        opacity: 0.84,
+        envMapIntensity: 1.9
+      });
+      waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.y = -0.35;
+      waterMesh.receiveShadow = true;
+      arenaGroup.add(waterMesh);
+
+      // Central Core Fountain Ring & Beacon Light
+      const coreRing = new THREE.Mesh(
+        new THREE.TorusGeometry(mapDef.poolRadius * 0.45, 0.32, 12, 36),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9, roughness: 0.2, metalness: 0.8 })
+      );
+      coreRing.rotation.x = Math.PI / 2;
+      coreRing.position.y = -0.18;
+      arenaGroup.add(coreRing);
+
+      const coreLight = new THREE.PointLight(0x38bdf8, 3.2, mapDef.poolRadius * 3.5);
+      coreLight.position.set(0, 4.5, 0);
+      arenaGroup.add(coreLight);
+
+      // 3. Team Storage Cistern Bases (Ally on -X, Enemy on +X)
+      const baseX = mapDef.width * 0.36;
+      buildCisternBase(arenaGroup, -baseX, 0, allyGlowMat, metalMat, 0x00ffcc);
+      buildCisternBase(arenaGroup, baseX, 0, enemyGlowMat, metalMat, 0xff2d78);
+
+      // 4. Multi-Tier Fortresses, Metal Cover Bunkers & Natural Rock Spires
+      const hw = mapDef.width * 0.5;
+      const hd = mapDef.depth * 0.5;
+
+      // Symmetrical tactical metal bunkers around mid-field
+      const coverOffset = Math.max(12, mapDef.poolRadius + 6.5);
+      addBoxObstacle(arenaGroup, -coverOffset, getTerrainHeight(-coverOffset, 0, mapDef), 0, 2.2, 1.9, 6.8, metalMat, `cover`);
+      addBoxObstacle(arenaGroup, coverOffset, getTerrainHeight(coverOffset, 0, mapDef), 0, 2.2, 1.9, 6.8, metalMat, `cover`);
+
+      // Elevated side Aqueduct Fortresses + Ramps for larger maps (id >= 2)
+      if (mapDef.id >= 1) {
+        const bridgeZ = hd * 0.44;
+        const deckW = Math.min(34, mapDef.width * 0.28);
+        const deckH = 4.2;
+        [-bridgeZ, bridgeZ].forEach((bz) => {
+          const baseH = getTerrainHeight(0, bz, mapDef);
+          // Elevated Steel Deck
+          addBoxObstacle(arenaGroup, 0, baseH + deckH - 0.6, bz, deckW, 0.7, 7.2, metalMat, `bridge`);
+          // Support Pillars
+          addBoxObstacle(arenaGroup, -deckW * 0.4, baseH, bz, 1.8, deckH - 0.5, 1.8, metalMat, `pillar`);
+          addBoxObstacle(arenaGroup, deckW * 0.4, baseH, bz, 1.8, deckH - 0.5, 1.8, metalMat, `pillar`);
+          // Side Stair-Steps / Ramps up to the bridge
+          for (let s = 1; s <= 4; s++) {
+            const stepH = (deckH / 4) * s;
+            const stepX = deckW * 0.5 + s * 2.1;
+            addBoxObstacle(arenaGroup, -stepX, baseH, bz, 2.2, deckH - stepH + 0.5, 5.4, metalMat, `step`);
+            addBoxObstacle(arenaGroup, stepX, baseH, bz, 2.2, deckH - stepH + 0.5, 5.4, metalMat, `step`);
+          }
+          // Upper deck parapet cover
+          addBoxObstacle(arenaGroup, 0, baseH + deckH, bz + (bz > 0 ? -3.1 : 3.1), 8.5, 1.3, 0.8, metalMat, `cover`);
+        });
+      }
+
+      // Natural Basalt Rock Spires & Canyon Monoliths
+      const spireCount = 6 + mapDef.id * 2;
+      for (let i = 0; i < spireCount; i++) {
+        const angle = (i / spireCount) * Math.PI * 2 + mapDef.id * 0.7;
+        const radDist = mapDef.poolRadius + 10 + (i % 3) * (hw * 0.18);
+        const rx = Math.cos(angle) * Math.min(hw * 0.66, radDist);
+        const rz = Math.sin(angle) * Math.min(hd * 0.68, radDist * 0.8);
+        if (Math.hypot(Math.abs(rx) - baseX, rz) < 12) continue;
+        if (Math.abs(rz) > hd * 0.32 && Math.abs(rz) < hd * 0.56 && Math.abs(rx) < 22) continue;
+        const ry = getTerrainHeight(rx, rz, mapDef);
+        const rad = 2.0 + (i % 3) * 1.1;
+        const h = 5.5 + (i % 4) * 2.8;
+        addRockSpire(arenaGroup, rx, ry, rz, rad, h, cliffRockMat);
+      }
+
+      // Giant Maps (3v3 ~ 5v5): Waterfall Aqueduct Spouts pouring into central basin
+      if (mapDef.id >= 4) {
+        [-hd * 0.78, hd * 0.78].forEach((wz) => {
+          const wy = getTerrainHeight(0, wz, mapDef);
+          addBoxObstacle(arenaGroup, 0, wy, wz, 10, 8, 5, cliffRockMat, `aqueduct`);
+          const streamGeo = new THREE.PlaneGeometry(4.2, 16, 4, 12);
+          const streamMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            emissive: 0x0284c7,
+            emissiveIntensity: 0.45,
+            transparent: true,
+            opacity: 0.72,
+            roughness: 0.1,
+            side: THREE.DoubleSide
+          });
+          const stream = new THREE.Mesh(streamGeo, streamMat);
+          stream.position.set(0, wy + 2.5, wz * 0.72);
+          stream.lookAt(0, 0, 0);
+          arenaGroup.add(stream);
+          waterfallStreams.push(stream);
+        });
+      }
+
+      // Atmospheric Canyon Mist & Water Spray Particles
+      const pCount = 260;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * mapDef.width * 0.9;
+        pPos[i * 3 + 1] = Math.random() * 14 + 0.5;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * mapDef.depth * 0.9;
+      }
+      pGeo.setAttribute(`position`, new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({
+        color: 0x7dd3fc,
+        size: 0.45,
+        transparent: true,
+        opacity: 0.42
+      });
+      ambientParticles = new THREE.Points(pGeo, pMat);
+      arenaGroup.add(ambientParticles);
+
+      scene.add(arenaGroup);
+    }
+
+    function buildCisternBase(group, x, z, glowMat, metalMat, lightHex) {
+      const y = getTerrainHeight(x, z, currentMapDef);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.8, 0.5, 24), metalMat);
+      pad.position.set(x, y + 0.25, z);
+      pad.receiveShadow = true;
+      group.add(pad);
+
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.28, 10, 32), glowMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(x, y + 0.55, z);
+      group.add(ring);
+
+      // Tank pylons (back edge, non-blocking approach)
+      const dir = x < 0 ? -1 : 1;
+      addBoxObstacle(group, x + dir * 5.8, y, z - 3.6, 1.8, 5.2, 1.8, metalMat, `base_pylon`);
+      addBoxObstacle(group, x + dir * 5.8, y, z + 3.6, 1.8, 5.2, 1.8, metalMat, `base_pylon`);
+
+      const bLight = new THREE.PointLight(lightHex, 2.8, 28);
+      bLight.position.set(x, y + 4.5, z);
+      group.add(bLight);
+    }
+
+    /* ============================================================
+       7. SLIME ENTITIES, FPS VIEWMODEL & COMBAT SIMULATION
+       ============================================================ */
+    function createSlimeMesh(team, isPlayer) {
+      if (typeof THREE === `undefined` || !scene) return { group: null, shell: null, hammerGroup: null, markerEl: null };
+      const group = new THREE.Group();
+      const baseColor = team === `ally` ? 0x00ffcc : 0xff2d78;
+      const coreColor = team === `ally` ? 0x38bdf8 : 0xfb7185;
+
+      // Translucent Jelly Shell
+      const shellGeo = new THREE.SphereGeometry(0.95, 24, 18);
+      shellGeo.scale(1.05, 0.88, 1.05);
+      const shellMat = new THREE.MeshPhysicalMaterial({
+        color: baseColor,
+        roughness: 0.1,
+        metalness: 0.05,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+        transparent: true,
+        opacity: 0.86,
+        envMapIntensity: 1.5
+      });
+      const shell = new THREE.Mesh(shellGeo, shellMat);
+      shell.position.y = 0.84;
+      shell.castShadow = true;
+      group.add(shell);
+
+      // Glowing Jelly Nucleus
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 14, 12),
+        new THREE.MeshStandardMaterial({ color: coreColor, emissive: baseColor, emissiveIntensity: 0.85, roughness: 0.2 })
+      );
+      core.position.y = 0.8;
+      group.add(core);
+
+      // Cute Tactical Eyes
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0a0a12 });
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), eyeMat);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), eyeMat);
+      eyeL.position.set(-0.28, 0.95, 0.82);
+      eyeR.position.set(0.28, 0.95, 0.82);
+      group.add(eyeL, eyeR);
+
+      // Attached Warhammer Mesh (visible when swinging or held)
+      const hammerGroup = new THREE.Group();
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 1.5, 8),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 })
+      );
+      shaft.position.y = 0.75;
+      const head = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.42, 0.78),
+        new THREE.MeshStandardMaterial({ color: baseColor, emissive: baseColor, emissiveIntensity: 0.35, metalness: 0.7, roughness: 0.25 })
+      );
+      head.position.y = 1.45;
+      hammerGroup.add(shaft, head);
+      hammerGroup.position.set(0.95, 0.75, 0.35);
+      hammerGroup.rotation.x = 0.35;
+      group.add(hammerGroup);
+
+      // Marker DOM Element (for overhead HP bars)
+      let markerEl = null;
+      if (!isPlayer) {
+        markerEl = document.createElement(`div`);
+        markerEl.className = `slime-marker ${team === `enemy` ? `is-enemy` : `is-ally`}`;
+        markerEl.innerHTML = `
+          <div class="marker-header">
+            <span class="marker-name"></span>
+            <span class="marker-hp-text"></span>
+          </div>
+          <div class="marker-bar-track"><div class="marker-hp-fill"></div></div>
+          <div class="marker-bar-track" style="height: 3px; margin-bottom: 0;"><div class="marker-water-fill"></div></div>
+        `;
+        const layer = document.getElementById(`enemy-markers-layer`);
+        if (layer) layer.appendChild(markerEl);
+      }
+
+      scene.add(group);
+      return { group, shell, hammerGroup, markerEl };
+    }
+
+    function createFpsViewmodel() {
+      if (fpsViewmodelGroup) camera.remove(fpsViewmodelGroup);
+      fpsViewmodelGroup = new THREE.Group();
+
+      // Water Blaster Viewmodel
+      fpsBlasterMesh = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.16, 0.48),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.25 })
+      );
+      const tank = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.065, 0.24, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.1, transmission: 0.4, transparent: true, opacity: 0.9 })
+      );
+      tank.rotation.x = Math.PI / 2;
+      tank.position.set(0, 0.11, -0.04);
+      const nozzle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.045, 0.18, 10),
+        new THREE.MeshStandardMaterial({ color: 0x00ffcc, emissive: 0x00ffcc, emissiveIntensity: 0.4 })
+      );
+      nozzle.rotation.x = Math.PI / 2;
+      nozzle.position.set(0, 0.02, -0.32);
+      fpsBlasterMesh.add(body, tank, nozzle);
+      fpsBlasterMesh.position.set(0.32, -0.28, -0.52);
+
+      // Giant Warhammer Viewmodel
+      fpsHammerMesh = new THREE.Group();
+      const hShaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.032, 0.85, 8),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.2 })
+      );
+      hShaft.position.y = 0.25;
+      const hHead = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.26, 0.48),
+        new THREE.MeshStandardMaterial({ color: 0x00ffcc, emissive: 0x00cca3, emissiveIntensity: 0.35, metalness: 0.75, roughness: 0.25 })
+      );
+      hHead.position.y = 0.65;
+      fpsHammerMesh.add(hShaft, hHead);
+      fpsHammerMesh.position.set(0.38, -0.36, -0.56);
+      fpsHammerMesh.rotation.set(-0.35, 0.2, 0.25);
+      fpsHammerMesh.visible = false;
+
+      fpsViewmodelGroup.add(fpsBlasterMesh, fpsHammerMesh);
+      camera.add(fpsViewmodelGroup);
+    }
+
+    function clearMatchEntities() {
+      if (scene) {
+        for (const s of slimes) {
+          if (s.meshObj && s.meshObj.group) scene.remove(s.meshObj.group);
+          if (s.meshObj && s.meshObj.markerEl && s.meshObj.markerEl.parentNode) {
+            s.meshObj.markerEl.parentNode.removeChild(s.meshObj.markerEl);
+          }
+        }
+        for (const p of projectiles) scene.remove(p.mesh);
+        for (const b of waterBombs) scene.remove(b.mesh);
+        for (const d of droplets) scene.remove(d.mesh);
+        for (const sp of splashParticles) scene.remove(sp.mesh);
+      }
+      slimes = [];
+      projectiles = [];
+      waterBombs = [];
+      droplets = [];
+      splashParticles = [];
+    }
+
+    function spawnTeamSlimes(modeStr, isPreviewOnly) {
+      clearMatchEntities();
+      if (typeof THREE === `undefined` || !scene) return;
+      const countPerTeam = parseInt(modeStr[0], 10) || 1;
+      const baseX = currentMapDef.width * 0.36;
+      const archetypes = [`rusher`, `gunner`, `berserker`];
+      const archetypeLabels = { rusher: `搶水衝鋒`, gunner: `火力壓制`, berserker: `狂暴錘擊` };
+
+      // Spawn Allies (Index 0 is Player unless preview mode)
+      for (let i = 0; i < countPerTeam; i++) {
+        const isHuman = !isPreviewOnly && i === 0;
+        const zOff = (i - (countPerTeam - 1) * 0.5) * 4.5;
+        const sx = -baseX + 3.5;
+        const sy = getTerrainHeight(sx, zOff, currentMapDef);
+        const meshObj = createSlimeMesh(`ally`, isHuman);
+        const arch = archetypes[i % 3];
+        const slime = {
+          id: `ally-${i}`,
+          name: isHuman ? appState.nickname : `藍鯨隊員#${i + 1}`,
+          team: `ally`,
+          isPlayer: isHuman,
+          archetype: arch,
+          archetypeLabel: archetypeLabels[arch],
+          pos: new THREE.Vector3(sx, sy, zOff),
+          vel: new THREE.Vector3(),
+          yaw: Math.PI / 2,
+          water: 30,
+          hp: 200,
+          maxHp: 200,
+          ammo: 15,
+          maxAmmo: 15,
+          reloadTimer: 0,
+          invulnerableTimer: 0,
+          scoreContrib: 0,
+          kills: 0,
+          alive: true,
+          respawnTimer: 0,
+          fireCooldown: 0,
+          hammerCooldown: 0,
+          bombCooldown: 0,
+          lastHitTime: -10,
+          slowTimer: 0,
+          squashTimer: 0,
+          onGround: true,
+          meshObj
+        };
+        slimes.push(slime);
+        if (isHuman) playerSlime = slime;
+      }
+
+      // Spawn Enemies
+      for (let i = 0; i < countPerTeam; i++) {
+        const zOff = (i - (countPerTeam - 1) * 0.5) * 4.5;
+        const sx = baseX - 3.5;
+        const sy = getTerrainHeight(sx, zOff, currentMapDef);
+        const meshObj = createSlimeMesh(`enemy`, false);
+        const arch = archetypes[(i + 1) % 3];
+        const slime = {
+          id: `enemy-${i}`,
+          name: `霓虹${archetypeLabels[arch]}#${i + 1}`,
+          team: `enemy`,
+          isPlayer: false,
+          archetype: arch,
+          archetypeLabel: archetypeLabels[arch],
+          pos: new THREE.Vector3(sx, sy, zOff),
+          vel: new THREE.Vector3(),
+          yaw: -Math.PI / 2,
+          water: 30,
+          hp: 200,
+          maxHp: 200,
+          ammo: 15,
+          maxAmmo: 15,
+          reloadTimer: 0,
+          invulnerableTimer: 0,
+          scoreContrib: 0,
+          kills: 0,
+          alive: true,
+          respawnTimer: 0,
+          fireCooldown: 0,
+          hammerCooldown: 0,
+          bombCooldown: 0,
+          lastHitTime: -10,
+          slowTimer: 0,
+          squashTimer: 0,
+          onGround: true,
+          meshObj
+        };
+        slimes.push(slime);
+      }
+
+      if (!isPreviewOnly && playerSlime) {
+        runtime.cameraYaw = -Math.PI / 2; // Face +X toward center pool & enemy
+        runtime.targetYaw = -Math.PI / 2;
+        runtime.cameraPitch = -0.04;
+        runtime.targetPitch = -0.04;
+      }
+    }
+
+    /* ============================================================
+       8. PHYSICS, COLLISIONS, WEAPONS & AI BEHAVIOR
+       ============================================================ */
+    function getSlimeScale(s) {
+      return 0.72 + 0.56 * (s.water / 100);
+    }
+
+    function updateMaxHpForWater(s) {
+      if (!s) return;
+      s.maxHp = 200;
+      s.hp = Math.min(s.hp, s.maxHp);
+    }
+
+    function resolveSlimeMovement(s, moveDirX, moveDirZ, dt) {
+      const scale = getSlimeScale(s);
+      const weightSpeedFactor = 1.32 - 0.52 * (s.water / 100); // 0% agile = 1.32x, 100% heavy = 0.80x
+      const sprintMult = (s.isPlayer && runtime.isSprinting && !runtime.isCrouching) ? 1.35 : 1.0;
+      const slowMult = s.slowTimer > 0 ? 0.58 : 1.0;
+      const baseSpeed = 12.2 * weightSpeedFactor * sprintMult * slowMult;
+
+      s.vel.x = THREE.MathUtils.lerp(s.vel.x, moveDirX * baseSpeed, Math.min(1, dt * 12));
+      s.vel.z = THREE.MathUtils.lerp(s.vel.z, moveDirZ * baseSpeed, Math.min(1, dt * 12));
+      s.vel.y -= 28.0 * dt; // Bouncy gravity
+
+      // Next X/Z step with arena bounds & obstacle AABB collision
+      const radius = 0.88 * scale;
+      const hw = currentMapDef.width * 0.47;
+      const hd = currentMapDef.depth * 0.47;
+
+      let nextX = THREE.MathUtils.clamp(s.pos.x + s.vel.x * dt, -hw, hw);
+      let nextZ = THREE.MathUtils.clamp(s.pos.z + s.vel.z * dt, -hd, hd);
+      let nextY = s.pos.y + s.vel.y * dt;
+
+      let floorY = getTerrainHeight(nextX, nextZ, currentMapDef);
+
+      for (const ob of currentObstacles) {
+        const insideX = nextX + radius > ob.minX && nextX - radius < ob.maxX;
+        const insideZ = nextZ + radius > ob.minZ && nextZ - radius < ob.maxZ;
+        if (insideX && insideZ) {
+          // If above obstacle top, stand on it (bridges/steps/bunkers)
+          if (s.pos.y >= ob.maxY - 0.55) {
+            if (ob.maxY > floorY) floorY = ob.maxY;
+          } else if (nextY < ob.maxY) {
+            // Horizontal push out
+            const dLeft = Math.abs((nextX + radius) - ob.minX);
+            const dRight = Math.abs(ob.maxX - (nextX - radius));
+            const dFront = Math.abs((nextZ + radius) - ob.minZ);
+            const dBack = Math.abs(ob.maxZ - (nextZ - radius));
+            const m = Math.min(dLeft, dRight, dFront, dBack);
+            if (m === dLeft) nextX = ob.minX - radius;
+            else if (m === dRight) nextX = ob.maxX + radius;
+            else if (m === dFront) nextZ = ob.minZ - radius;
+            else nextZ = ob.maxZ + radius;
+          }
+        }
+      }
+
+      if (nextY <= floorY) {
+        nextY = floorY;
+        s.vel.y = 0;
+        s.onGround = true;
+      } else {
+        s.onGround = false;
+      }
+
+      s.pos.set(nextX, nextY, nextZ);
+
+      // Update mesh transform & squash/stretch
+      const crouchScaleY = (s.isPlayer && runtime.isCrouching) ? 0.52 : 1.0;
+      const bounceY = s.onGround ? 1.0 : 1.15;
+      s.meshObj.group.position.copy(s.pos);
+      s.meshObj.group.scale.set(scale * (s.isPlayer && runtime.isCrouching ? 1.25 : 1), scale * crouchScaleY * bounceY, scale * (s.isPlayer && runtime.isCrouching ? 1.25 : 1));
+      s.meshObj.group.rotation.y = s.yaw;
+
+      // Hide own 3rd person mesh when in FPS camera
+      if (s.isPlayer) {
+        s.meshObj.group.visible = (appState.cameraMode === `tps`) && s.alive;
+      } else {
+        s.meshObj.group.visible = s.alive;
+      }
+    }
+
+    function spawnWaterDroplet(x, y, z, amount) {
+      const geo = new THREE.SphereGeometry(0.32, 10, 8);
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.1, transparent: true, opacity: 0.88
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y + 0.4, z);
+      scene.add(mesh);
+      droplets.push({ mesh, amount, ttl: 16 });
+    }
+
+    function spawnSplashBurst(pos, hexColor, count) {
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.18 + Math.random() * 0.15, 6, 6),
+          new THREE.MeshBasicMaterial({ color: hexColor, transparent: true, opacity: 0.85 })
+        );
+        mesh.position.copy(pos);
+        mesh.position.y += 0.8;
+        scene.add(mesh);
+        splashParticles.push({
+          mesh,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 10, 4 + Math.random() * 6, (Math.random() - 0.5) * 10),
+          ttl: 0.65
+        });
+      }
+    }
+
+    function showDamageNumber(target, amount) {
+      if (!camera || !target || !target.pos) return;
+      const point = target.pos.clone().add(new THREE.Vector3(0, 2.3, 0)).project(camera);
+      const el = document.createElement('div');
+      el.className = 'damage-pop';
+      el.textContent = `-${Math.round(amount)}`;
+      el.style.left = `${(point.x * 0.5 + 0.5) * window.innerWidth}px`;
+      el.style.top = `${(-point.y * 0.5 + 0.5) * window.innerHeight}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+
+    function reloadWaterGun(shooter) {
+      if (!shooter || !shooter.alive || shooter.reloadTimer > 0 || shooter.ammo >= shooter.maxAmmo) return;
+      shooter.reloadTimer = 1.35;
+      if (shooter.isPlayer) playSound('purge');
+    }
+
+    function damageSlime(target, attacker, dmg, knockVec, dropLeak) {
+      if (!target.alive || (target.invulnerableTimer || 0) > 0) return;
+      target.hp -= dmg;
+      showDamageNumber(target, dmg);
+      target.lastHitTime = performance.now() / 1000;
+      target.vel.add(knockVec);
+
+      if (attacker && attacker.isPlayer) {
+        runtime.hitMarkerTimer = 0.14;
+        playSound(`hit`);
+      }
+
+      if (dropLeak && target.water > 6) {
+        const leakAmt = Math.min(target.water, 10);
+        target.water -= leakAmt;
+        updateMaxHpForWater(target);
+        spawnWaterDroplet(
+          target.pos.x + (Math.random() - 0.5) * 2.5,
+          target.pos.y,
+          target.pos.z + (Math.random() - 0.5) * 2.5,
+          leakAmt
+        );
+      }
+
+      if (target.hp <= 0) {
+        target.hp = 0;
+        target.alive = false;
+        target.respawnTimer = 3.5;
+        if (attacker) attacker.kills += 1;
+        spawnSplashBurst(target.pos, target.team === `ally` ? 0x00ffcc : 0xff2d78, 12);
+
+        // Drop all remaining water on defeat
+        const dropCount = Math.min(5, Math.ceil(target.water / 15));
+        for (let i = 0; i < dropCount; i++) {
+          spawnWaterDroplet(
+            target.pos.x + (Math.random() - 0.5) * 3.2,
+            target.pos.y,
+            target.pos.z + (Math.random() - 0.5) * 3.2,
+            15
+          );
+        }
+        target.water = 0;
+        addKillfeed(`${attacker ? attacker.name : `水壓`} 擊破了 ${target.name}！`);
+      }
+    }
+
+    function fireWaterBolt(shooter, aimDir) {
+      if (!shooter.alive || shooter.fireCooldown > 0 || shooter.reloadTimer > 0) return;
+      if ((shooter.ammo || 0) <= 0) { reloadWaterGun(shooter); return; }
+      shooter.ammo -= 1;
+      shooter.fireCooldown = 0.28;
+
+      const colorHex = shooter.team === `ally` ? 0x00ffcc : 0xff2d78;
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 10, 8),
+        new THREE.MeshBasicMaterial({ color: colorHex })
+      );
+      const startPos = shooter.pos.clone().add(new THREE.Vector3(0, 1.15 * getSlimeScale(shooter), 0)).add(aimDir.clone().multiplyScalar(1.1));
+      mesh.position.copy(startPos);
+      scene.add(mesh);
+
+      projectiles.push({
+        mesh,
+        team: shooter.team,
+        owner: shooter,
+        vel: aimDir.clone().multiplyScalar(58),
+        ttl: 1.8
+      });
+
+      if (shooter.isPlayer) {
+        blasterRecoil = 0.14;
+        playSound(`shoot`);
+      }
+    }
+
+    function swingHammer(attacker, isChargedSlam) {
+      if (!attacker.alive || attacker.hammerCooldown > 0) return;
+      const agileSpeed = attacker.water < 10 ? 0.8 : 1.0;
+      attacker.hammerCooldown = (isChargedSlam ? 1.05 : 0.48) * agileSpeed;
+
+      if (isChargedSlam && attacker.onGround) {
+        attacker.vel.y = 9.5;
+      }
+      if (attacker.isPlayer) {
+        hammerAnimTimer = 0.35;
+        playSound(`hammer`);
+      }
+
+      const range = isChargedSlam ? 5.6 : 4.2;
+      const dmg = isChargedSlam ? 34 : 22;
+      const knockMult = (isChargedSlam ? 19 : 13) * (0.8 + 0.5 * (attacker.water / 100));
+      const forward = new THREE.Vector3(Math.sin(attacker.yaw), 0, Math.cos(attacker.yaw));
+
+      for (const other of slimes) {
+        if (!other.alive || other.team === attacker.team) continue;
+        const dist = other.pos.distanceTo(attacker.pos);
+        if (dist <= range) {
+          const toOther = other.pos.clone().sub(attacker.pos).normalize();
+          if (isChargedSlam || toOther.dot(forward) > 0.15) {
+            const knock = toOther.multiplyScalar(knockMult);
+            knock.y = isChargedSlam ? 8.5 : 4.5;
+            damageSlime(other, attacker, dmg, knock, true);
+          }
+        }
+      }
+    }
+
+    function launchWaterBomb(shooter, aimDir) {
+      if (!shooter.alive || shooter.bombCooldown > 0) return;
+      shooter.bombCooldown = 2.8;
+
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 14, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65, roughness: 0.1 })
+      );
+      mesh.position.copy(shooter.pos).add(new THREE.Vector3(0, 1.3, 0));
+      scene.add(mesh);
+
+      const vel = aimDir.clone().multiplyScalar(28);
+      vel.y += 8.5;
+      waterBombs.push({ mesh, owner: shooter, team: shooter.team, vel, ttl: 2.5 });
+      if (shooter.isPlayer) playSound(`shoot`);
+    }
+
+    function updateAI(s, dt, nowSec) {
+      if (!s.alive) return;
+      const diffMult = appState.aiDifficulty === `gentle` ? 0.65 : (appState.aiDifficulty === `god` ? 1.25 : 0.95);
+      const enemyBaseX = s.team === `ally` ? currentMapDef.width * 0.36 : -currentMapDef.width * 0.36;
+
+      // Find nearest alive opponent
+      let nearestEnemy = null;
+      let nearestDist = 9999;
+      for (const o of slimes) {
+        if (!o.alive || o.team === s.team) continue;
+        const d = o.pos.distanceTo(s.pos);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearestEnemy = o;
+        }
+      }
+
+      let targetPos = new THREE.Vector3(0, 0, 0);
+      const distToPool = Math.hypot(s.pos.x, s.pos.z);
+      const distToGoal = Math.hypot(s.pos.x - enemyBaseX, s.pos.z);
+
+      // Tactical Decision by Archetype & Water Level
+      if (s.archetype === `berserker` && nearestEnemy && nearestDist < 26) {
+        targetPos.copy(nearestEnemy.pos);
+      } else if (s.water >= 75) {
+        targetPos.set(enemyBaseX, 0, 0); // Push enemy cistern to score!
+      } else if (s.water < 35 && s.archetype !== `berserker`) {
+        targetPos.set(0, 0, 0); // Rush central pool
+      } else if (nearestEnemy) {
+        targetPos.copy(nearestEnemy.pos);
+      }
+
+      // Pool absorption or cistern deposit for AI
+      if (distToPool < currentMapDef.poolRadius + 1.5 && s.water < 100) {
+        const rate = runtime.isSurge ? 36 : 24;
+        s.water = Math.min(100, s.water + rate * dt);
+        updateMaxHpForWater(s);
+      }
+      if (distToGoal < 7.2 && s.water > 5) {
+        const pourRate = runtime.isSurge ? 55 : 35;
+        const poured = Math.min(s.water, pourRate * dt);
+        s.water -= poured;
+        updateMaxHpForWater(s);
+        awardTeamScore(s.team, poured * 1.5, s);
+      }
+
+      const moveDir = targetPos.clone().sub(s.pos);
+      moveDir.y = 0;
+      const moveLen = moveDir.length();
+      if (moveLen > 0.8) moveDir.divideScalar(moveLen);
+      else moveDir.set(0, 0, 0);
+
+      // Slight lateral strafe when engaging
+      if (nearestEnemy && nearestDist < 24) {
+        const strafe = Math.sin(nowSec * 2.2 + s.pos.x) * 0.45;
+        const px = -moveDir.z * strafe;
+        const pz = moveDir.x * strafe;
+        moveDir.x += px;
+        moveDir.z += pz;
+        moveDir.normalize();
+      }
+
+      // Face opponent when fighting, else face movement direction
+      if (nearestEnemy && nearestDist < 34) {
+        const lookVec = nearestEnemy.pos.clone().sub(s.pos);
+        s.yaw = Math.atan2(lookVec.x, lookVec.z);
+
+        if (nearestDist < 4.4 && s.hammerCooldown <= 0 && Math.random() < dt * 4 * diffMult) {
+          swingHammer(s, nearestDist < 3.4 && Math.random() < 0.35);
+        } else if (s.ammo <= 0) reloadWaterGun(s);
+        else if (nearestDist < 32 && s.fireCooldown <= 0 && s.reloadTimer <= 0 && Math.random() < dt * 2.8 * diffMult) {
+          const aim = nearestEnemy.pos.clone().sub(s.pos).add(new THREE.Vector3((Math.random() - 0.5) * 1.4, 0.2, (Math.random() - 0.5) * 1.4)).normalize();
+          fireWaterBolt(s, aim);
+        }
+      } else if (moveLen > 0.1) {
+        s.yaw = Math.atan2(moveDir.x, moveDir.z);
+      }
+
+      resolveSlimeMovement(s, moveDir.x * diffMult, moveDir.z * diffMult, dt);
+    }
+
+    function awardTeamScore(team, pts, scorer) {
+      if (team === `ally`) runtime.allyScore += pts;
+      else runtime.enemyScore += pts;
+      if (scorer) scorer.scoreContrib += pts;
+    }
+
+    function addKillfeed(text) {
+      const box = document.getElementById(`killfeed-log`);
+      if (!box) return;
+      const item = document.createElement(`div`);
+      item.className = `killfeed-item`;
+      item.textContent = text;
+      box.prepend(item);
+      while (box.children.length > 4) box.removeChild(box.lastChild);
+      setTimeout(() => {
+        if (item.parentNode) item.parentNode.removeChild(item);
+      }, 4500);
+    }
+
+    /* ============================================================
+       9. PLAYER CONTROLS, SMOOTH ANTI-SPIKE FPS POINTER LOCK & MOBILE
+       ============================================================ */
+    function isMobileControlsActive() {
+      if (appState.controlMode === `mobile`) return true;
+      if (appState.controlMode === `pc`) return false;
+      return (`ontouchstart` in window && window.innerWidth <= 960) ||
+        (window.notebookAppApi && window.notebookAppApi.clientType === `notebooklm-mobile`);
+    }
+
+    function setupInputListeners() {
+      const canvas = document.getElementById(`arena-canvas`);
+      if (!canvas) return;
+
+      canvas.addEventListener(`click`, () => {
+        if (!runtime.inMatch || runtime.scoreboardOpen || isMobileControlsActive()) return;
+        ensureAudioCtx();
+        if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+          try {
+            const p = canvas.requestPointerLock();
+            if (p && typeof p.catch === `function`) p.catch(() => {});
+          } catch (e) { /* Fallback to drag look */ }
+        }
+      });
+
+      document.addEventListener(`pointerlockchange`, () => {
+        const locked = document.pointerLockElement === canvas;
+        if (locked) {
+          // Anti-jump timestamp & reset target smoothing deltas
+          runtime.pointerLockTime = performance.now();
+          runtime.targetYaw = runtime.cameraYaw;
+          runtime.targetPitch = runtime.cameraPitch;
+        }
+        const banner = document.getElementById(`pointer-lock-banner`);
+        if (banner) banner.classList.toggle(`hidden`, locked || !runtime.inMatch || isMobileControlsActive());
+      });
+
+      document.addEventListener(`mousemove`, (e) => {
+        if (!runtime.inMatch || runtime.scoreboardOpen) return;
+        const locked = document.pointerLockElement === canvas;
+
+        if (locked) {
+          // Discard initial 65ms pointer-lock warp spike
+          if (performance.now() - runtime.pointerLockTime < 65) return;
+          // Clamp any OS cursor jump delta
+          const dx = THREE.MathUtils.clamp(e.movementX || 0, -85, 85);
+          const dy = THREE.MathUtils.clamp(e.movementY || 0, -85, 85);
+          const sens = 0.0021 * appState.sensitivity * (runtime.isADS ? 0.55 : 1.0);
+          runtime.targetYaw -= dx * sens;
+          runtime.targetPitch -= dy * sens;
+          const maxPitch = (85 * Math.PI) / 180;
+          runtime.targetPitch = THREE.MathUtils.clamp(runtime.targetPitch, -maxPitch, maxPitch);
+        } else if (runtime.isDraggingLook) {
+          const dx = THREE.MathUtils.clamp(e.clientX - runtime.lastDragX, -85, 85);
+          const dy = THREE.MathUtils.clamp(e.clientY - runtime.lastDragY, -85, 85);
+          runtime.lastDragX = e.clientX;
+          runtime.lastDragY = e.clientY;
+          const sens = 0.003 * appState.sensitivity;
+          runtime.targetYaw -= dx * sens;
+          runtime.targetPitch -= dy * sens;
+          const maxPitch = (85 * Math.PI) / 180;
+          runtime.targetPitch = THREE.MathUtils.clamp(runtime.targetPitch, -maxPitch, maxPitch);
+        }
+      });
+
+      canvas.addEventListener(`mousedown`, (e) => {
+        if (!runtime.inMatch || runtime.scoreboardOpen || isMobileControlsActive()) return;
+        if (e.button === 0) {
+          if (document.pointerLockElement !== canvas) {
+            runtime.isDraggingLook = true;
+            runtime.lastDragX = e.clientX;
+            runtime.lastDragY = e.clientY;
+          }
+          handlePrimaryFire(false);
+        } else if (e.button === 2) {
+          if (runtime.activeWeapon === `blaster`) runtime.isADS = true;
+          else handlePrimaryFire(true); // Charged Hammer Leap Slam
+        }
+      });
+
+      window.addEventListener(`mouseup`, (e) => {
+        if (e.button === 0) runtime.isDraggingLook = false;
+        if (e.button === 2) runtime.isADS = false;
+      });
+      canvas.addEventListener(`contextmenu`, (e) => e.preventDefault());
+
+      canvas.addEventListener(`wheel`, (e) => {
+        if (!runtime.inMatch) return;
+        selectWeapon(runtime.activeWeapon === `blaster` ? `hammer` : `blaster`);
+      }, { passive: true });
+
+      window.addEventListener(`keydown`, (e) => {
+        runtime.keys[e.code] = true;
+        if (!runtime.inMatch) return;
+        if (e.code === `Digit1`) selectWeapon(`blaster`);
+        else if (e.code === `Digit2`) selectWeapon(`hammer`);
+        else if (e.code === `KeyV`) toggleCameraPerspective();
+        else if (e.code === `KeyR`) triggerEmergencyPurge();
+        else if (e.code === `KeyT`) reloadWaterGun(playerSlime);
+        else if (e.code === `KeyG` || e.code === `KeyQ`) throwWaterBomb();
+        else if (e.code === `KeyC` || e.code === `ControlLeft`) toggleCrouch();
+        else if (e.code === `Space`) triggerJump();
+        else if (e.code === `Tab`) {
+          e.preventDefault();
+          toggleScoreboard();
+        }
+      });
+
+      window.addEventListener(`keyup`, (e) => {
+        runtime.keys[e.code] = false;
+      });
+
+      // Mobile Virtual Haptic Joystick
+      const joyBase = document.getElementById(`mobile-joystick`);
+      const joyKnob = document.getElementById(`mobile-joystick-knob`);
+      if (joyBase && joyKnob) {
+        const updateJoy = (clientX, clientY) => {
+          const rect = joyBase.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          let dx = clientX - cx;
+          let dy = clientY - cy;
+          const maxR = rect.width * 0.4;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          joyKnob.style.left = `${37 + dx}px`;
+          joyKnob.style.top = `${37 + dy}px`;
+          runtime.joyVecX = (dx / maxR) * appState.touchMoveGain;
+          runtime.joyVecY = (dy / maxR) * appState.touchMoveGain;
+          const wasSprinting = runtime.isSprinting;
+          runtime.isSprinting = dist > maxR * 0.85;
+          if (runtime.isSprinting && !wasSprinting) {
+            try { if (navigator.vibrate) navigator.vibrate(14); } catch (err) {}
+          }
+        };
+        joyBase.addEventListener(`touchstart`, (e) => {
+          e.preventDefault();
+          runtime.joyActive = true;
+          try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+          updateJoy(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+        joyBase.addEventListener(`touchmove`, (e) => {
+          e.preventDefault();
+          if (runtime.joyActive) updateJoy(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+        const endJoy = () => {
+          runtime.joyActive = false;
+          runtime.joyVecX = 0;
+          runtime.joyVecY = 0;
+          runtime.isSprinting = false;
+          joyKnob.style.left = `37px`;
+          joyKnob.style.top = `37px`;
+        };
+        joyBase.addEventListener(`touchend`, endJoy);
+        joyBase.addEventListener(`touchcancel`, endJoy);
+      }
+
+      // Mobile Right Touch Look Pad
+      const lookPad = document.getElementById(`mobile-look-pad`);
+      if (lookPad) {
+        lookPad.addEventListener(`touchstart`, (e) => {
+          e.preventDefault();
+          const t = e.changedTouches[0];
+          runtime.lookTouchId = t.identifier;
+          runtime.lookLastX = t.clientX;
+          runtime.lookLastY = t.clientY;
+        }, { passive: false });
+        lookPad.addEventListener(`touchmove`, (e) => {
+          e.preventDefault();
+          for (const t of e.changedTouches) {
+            if (t.identifier === runtime.lookTouchId) {
+              const dx = t.clientX - runtime.lookLastX;
+              const dy = t.clientY - runtime.lookLastY;
+              runtime.lookLastX = t.clientX;
+              runtime.lookLastY = t.clientY;
+              const sens = 0.0045 * appState.sensitivity * appState.touchLookGain;
+              runtime.targetYaw -= dx * sens;
+              runtime.targetPitch -= dy * sens;
+              const maxPitch = (85 * Math.PI) / 180;
+              runtime.targetPitch = THREE.MathUtils.clamp(runtime.targetPitch, -maxPitch, maxPitch);
+            }
+          }
+        }, { passive: false });
+      }
+    }
+
+    function handlePrimaryFire(isAltSlam) {
+      if (!playerSlime || !playerSlime.alive) return;
+      if (runtime.activeWeapon === `blaster` && !isAltSlam) {
+        const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(runtime.cameraPitch, runtime.cameraYaw, 0, `YXZ`)).normalize();
+        fireWaterBolt(playerSlime, dir);
+      } else {
+        swingHammer(playerSlime, isAltSlam);
+      }
+    }
+
+    /* ============================================================
+       10. MAIN SIMULATION & 3D RENDER LOOP
+       ============================================================ */
+    function animateFrame() {
+      requestAnimationFrame(animateFrame);
+      const dt = Math.min(0.05, mainClock.getDelta());
+      const nowSec = performance.now() / 1000;
+
+      // Animate realistic PBR water waves & waterfalls
+      if (waterMesh && waterBasePositions) {
+        pbrMats.waterNormal.offset.x = (nowSec * 0.04) % 1;
+        pbrMats.waterNormal.offset.y = (nowSec * 0.03) % 1;
+        const posAttr = waterMesh.geometry.attributes.position;
+        for (let i = 0; i < posAttr.count; i++) {
+          const bx = waterBasePositions[i * 3];
+          const bz = waterBasePositions[i * 3 + 2];
+          const wave = Math.sin(bx * 0.45 + nowSec * 2.4) * 0.11 + Math.cos(bz * 0.45 + nowSec * 1.9) * 0.11;
+          posAttr.setY(i, wave);
+        }
+        posAttr.needsUpdate = true;
+        waterMesh.geometry.computeVertexNormals();
+      }
+      if (ambientParticles) {
+        ambientParticles.rotation.y += dt * 0.03;
+      }
+
+      if (!runtime.inMatch) {
+        // Lobby Scenic 3D Orbit Preview
+        const orbitR = currentMapDef.width * 0.42;
+        const angle = nowSec * 0.14;
+        camera.position.set(Math.cos(angle) * orbitR, currentMapDef.cliffHeight * 0.85 + 8, Math.sin(angle) * orbitR);
+        camera.lookAt(0, 2, 0);
+        if (fpsViewmodelGroup) fpsViewmodelGroup.visible = false;
+        if (renderer) renderer.render(scene, camera);
+        return;
+      }
+
+      // Match Timer & Tidal Surge / Overtime Logic
+      runtime.matchTimeLeft -= dt;
+      if (runtime.matchTimeLeft <= 30 && !runtime.isSurge) {
+        runtime.isSurge = true;
+        addKillfeed(`🌊 潮湧時刻啟動！中央湧泉加速、交水效率 +50%！`);
+      }
+      if (runtime.allyScore >= runtime.targetScore || runtime.enemyScore >= runtime.targetScore) {
+        finishMatch();
+        return;
+      }
+      if (runtime.matchTimeLeft <= 0) {
+        if (Math.round(runtime.allyScore) === Math.round(runtime.enemyScore) && runtime.overtimeCount < 3) {
+          runtime.overtimeCount += 1;
+          runtime.isOvertime = true;
+          runtime.matchTimeLeft = 30;
+          addKillfeed(`⏱️ 平手延長賽 第 ${runtime.overtimeCount}/3 輪 (30秒)！`);
+        } else {
+          finishMatch();
+          return;
+        }
+      }
+
+      // Smooth Camera Orientation Interpolation (prevents jitter)
+      runtime.cameraYaw = THREE.MathUtils.lerp(runtime.cameraYaw, runtime.targetYaw, Math.min(1, dt * 28));
+      runtime.cameraPitch = THREE.MathUtils.lerp(runtime.cameraPitch, runtime.targetPitch, Math.min(1, dt * 28));
+
+      // Update Player Input
+      if (playerSlime && playerSlime.alive) {
+        let fwd = 0;
+        let str = 0;
+        if (runtime.keys.KeyW || runtime.keys.ArrowUp) fwd += 1;
+        if (runtime.keys.KeyS || runtime.keys.ArrowDown) fwd -= 1;
+        if (runtime.keys.KeyA || runtime.keys.ArrowLeft) str -= 1;
+        if (runtime.keys.KeyD || runtime.keys.ArrowRight) str += 1;
+        if (runtime.joyActive) {
+          str += runtime.joyVecX;
+          fwd -= runtime.joyVecY;
+        }
+        runtime.isSprinting = runtime.isSprinting || !!runtime.keys.ShiftLeft;
+
+        const sinY = Math.sin(runtime.cameraYaw);
+        const cosY = Math.cos(runtime.cameraYaw);
+        let moveX = -sinY * fwd + cosY * str;
+        let moveZ = -cosY * fwd - sinY * str;
+        const mLen = Math.hypot(moveX, moveZ);
+        if (mLen > 1) { moveX /= mLen; moveZ /= mLen; }
+
+        playerSlime.yaw = runtime.cameraYaw + Math.PI;
+        resolveSlimeMovement(playerSlime, moveX, moveZ, dt);
+
+        if (runtime.mobileFireHeld) handlePrimaryFire(false);
+
+        // Context Interact: Absorb Core Water Pool or Deposit at Enemy Cistern
+        const distPool = Math.hypot(playerSlime.pos.x, playerSlime.pos.z);
+        const enemyBaseX = currentMapDef.width * 0.36;
+        const distEnemyBase = Math.hypot(playerSlime.pos.x - enemyBaseX, playerSlime.pos.z);
+        const interacting = runtime.keys.KeyE || runtime.keys.KeyF || runtime.mobileInteractHeld;
+
+        const promptEl = document.getElementById(`context-prompt`);
+        const promptText = document.getElementById(`context-prompt-text`);
+        const promptFill = document.getElementById(`interact-progress-fill`);
+        const mobBtn = document.getElementById(`mobile-interact-btn`);
+
+        if (distPool < currentMapDef.poolRadius + 2.5 && playerSlime.water < 100) {
+          if (promptEl) promptEl.classList.remove(`hidden`);
+          if (mobBtn && isMobileControlsActive()) mobBtn.classList.remove(`hidden`);
+          if (promptText) promptText.textContent = `按住 [E / F] 吸收核心水源 (${Math.round(playerSlime.water)}%)`;
+          if (interacting) {
+            const rate = runtime.isSurge ? 42 : 28;
+            playerSlime.water = Math.min(100, playerSlime.water + rate * dt);
+            updateMaxHpForWater(playerSlime);
+          }
+          if (promptFill) promptFill.style.width = `${playerSlime.water}%`;
+        } else if (distEnemyBase < 7.6 && playerSlime.water > 1) {
+          if (promptEl) promptEl.classList.remove(`hidden`);
+          if (mobBtn && isMobileControlsActive()) mobBtn.classList.remove(`hidden`);
+          if (promptText) promptText.textContent = `按住 [E / F] 傾倒交水得分 (+${Math.round(playerSlime.water * 1.5)} 分)`;
+          if (interacting) {
+            const pourRate = runtime.isSurge ? 60 : 38;
+            const poured = Math.min(playerSlime.water, pourRate * dt);
+            playerSlime.water -= poured;
+            updateMaxHpForWater(playerSlime);
+            awardTeamScore(`ally`, poured * 1.5, playerSlime);
+            if (playerSlime.water <= 0.5) playSound(`score`);
+          }
+          if (promptFill) promptFill.style.width = `${100 - playerSlime.water}%`;
+        } else {
+          if (promptEl) promptEl.classList.add(`hidden`);
+          if (mobBtn) mobBtn.classList.add(`hidden`);
+        }
+
+        // Camera Position (FPS vs TPS)
+        const scale = getSlimeScale(playerSlime);
+        const eyeH = (runtime.isCrouching ? 0.72 : 1.38) * scale;
+        if (appState.cameraMode === `fps`) {
+          camera.position.set(playerSlime.pos.x, playerSlime.pos.y + eyeH, playerSlime.pos.z);
+          camera.rotation.order = `YXZ`;
+          camera.rotation.y = runtime.cameraYaw;
+          camera.rotation.x = runtime.cameraPitch;
+          // Keep the FPS horizon level (prevent unintended camera roll).
+          camera.rotation.z = 0;
+          camera.fov = THREE.MathUtils.lerp(camera.fov, runtime.isADS ? 46 : 74, Math.min(1, dt * 14));
+          camera.updateProjectionMatrix();
+          if (fpsViewmodelGroup) {
+            fpsViewmodelGroup.visible = true;
+            blasterRecoil = Math.max(0, blasterRecoil - dt * 0.8);
+            fpsBlasterMesh.position.z = -0.52 + blasterRecoil;
+            fpsBlasterMesh.position.x = THREE.MathUtils.lerp(fpsBlasterMesh.position.x, runtime.isADS ? 0.0 : 0.32, Math.min(1, dt * 15));
+            if (hammerAnimTimer > 0) {
+              hammerAnimTimer -= dt;
+              fpsHammerMesh.rotation.x = -0.35 - Math.sin((hammerAnimTimer / 0.35) * Math.PI) * 1.4;
+            } else {
+              fpsHammerMesh.rotation.x = -0.35;
+            }
+          }
+        } else {
+          const camDir = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(runtime.cameraPitch, runtime.cameraYaw, 0, `YXZ`));
+          camera.position.copy(playerSlime.pos).add(new THREE.Vector3(0, eyeH + 1.2, 0)).add(camDir.multiplyScalar(7.5));
+          camera.lookAt(playerSlime.pos.x, playerSlime.pos.y + eyeH, playerSlime.pos.z);
+          if (fpsViewmodelGroup) fpsViewmodelGroup.visible = false;
+        }
+      }
+
+      // Update All Slimes (Cooldowns, Respawn, Regen, AI)
+      for (const s of slimes) {
+        if (s.fireCooldown > 0) s.fireCooldown -= dt;
+        if (s.reloadTimer > 0) { s.reloadTimer -= dt; if (s.reloadTimer <= 0) s.ammo = s.maxAmmo || 15; }
+        if (s.invulnerableTimer > 0) s.invulnerableTimer -= dt;
+        if (s.hammerCooldown > 0) s.hammerCooldown -= dt;
+        if (s.bombCooldown > 0) s.bombCooldown -= dt;
+        if (s.slowTimer > 0) s.slowTimer -= dt;
+
+        if (!s.alive) {
+          s.respawnTimer -= dt;
+          if (s.respawnTimer <= 0) {
+            s.alive = true;
+            s.maxHp = 200;
+            s.hp = 200;
+            s.ammo = s.maxAmmo || 15;
+            s.reloadTimer = 0;
+            s.invulnerableTimer = 3;
+            const bx = s.team === `ally` ? -currentMapDef.width * 0.36 + 3 : currentMapDef.width * 0.36 - 3;
+            s.pos.set(bx, getTerrainHeight(bx, 0, currentMapDef), (Math.random() - 0.5) * 6);
+            s.vel.set(0, 0, 0);
+          }
+          continue;
+        }
+
+        // Out-of-combat HP regeneration
+        if (nowSec - s.lastHitTime > 4.0 && s.hp < s.maxHp) {
+          s.hp = Math.min(s.maxHp, s.hp + 10 * dt);
+        }
+
+        if (!s.isPlayer) updateAI(s, dt, nowSec);
+      }
+
+      // Update Water Projectiles
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.ttl -= dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        let remove = p.ttl <= 0 || p.mesh.position.y < getTerrainHeight(p.mesh.position.x, p.mesh.position.z, currentMapDef);
+
+        if (!remove) {
+          for (const s of slimes) {
+            if (!s.alive || s.team === p.team) continue;
+            const hitR = 1.25 * getSlimeScale(s);
+            if (p.mesh.position.distanceTo(s.pos.clone().add(new THREE.Vector3(0, 0.9, 0))) < hitR) {
+              const knock = p.vel.clone().setY(0).normalize().multiplyScalar(6.5);
+              knock.y = 2.0;
+              damageSlime(s, p.owner, 12, knock, false);
+              spawnSplashBurst(p.mesh.position, p.team === `ally` ? 0x00ffcc : 0xff2d78, 5);
+              remove = true;
+              break;
+            }
+          }
+        }
+        if (remove) {
+          scene.remove(p.mesh);
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // Update Hydro-Bombs
+      for (let i = waterBombs.length - 1; i >= 0; i--) {
+        const b = waterBombs[i];
+        b.ttl -= dt;
+        b.vel.y -= 24 * dt;
+        b.mesh.position.addScaledVector(b.vel, dt);
+        const groundY = getTerrainHeight(b.mesh.position.x, b.mesh.position.z, currentMapDef);
+        if (b.ttl <= 0 || b.mesh.position.y <= groundY + 0.3) {
+          playSound(`bomb`);
+          spawnSplashBurst(b.mesh.position, 0x38bdf8, 16);
+          for (const s of slimes) {
+            if (!s.alive || s.team === b.team) continue;
+            const d = s.pos.distanceTo(b.mesh.position);
+            if (d < 7.5) {
+              s.slowTimer = 3.2;
+              const knock = s.pos.clone().sub(b.mesh.position).normalize().multiplyScalar(11);
+              knock.y = 5.5;
+              damageSlime(s, b.owner, 24 * (1 - d / 9.5), knock, false);
+            }
+          }
+          scene.remove(b.mesh);
+          waterBombs.splice(i, 1);
+        }
+      }
+
+      // Update Pickable Water Droplets
+      for (let i = droplets.length - 1; i >= 0; i--) {
+        const d = droplets[i];
+        d.ttl -= dt;
+        d.mesh.position.y += Math.sin(nowSec * 5 + i) * 0.004;
+        let picked = d.ttl <= 0;
+        if (!picked) {
+          for (const s of slimes) {
+            if (!s.alive || s.water >= 100) continue;
+            if (s.pos.distanceTo(d.mesh.position) < 1.8) {
+              s.water = Math.min(100, s.water + d.amount);
+              updateMaxHpForWater(s);
+              picked = true;
+              break;
+            }
+          }
+        }
+        if (picked) {
+          scene.remove(d.mesh);
+          droplets.splice(i, 1);
+        }
+      }
+
+      // Update Splash Particles
+      for (let i = splashParticles.length - 1; i >= 0; i--) {
+        const sp = splashParticles[i];
+        sp.ttl -= dt;
+        sp.vel.y -= 18 * dt;
+        sp.mesh.position.addScaledVector(sp.vel, dt);
+        if (sp.ttl <= 0) {
+          scene.remove(sp.mesh);
+          splashParticles.splice(i, 1);
+        }
+      }
+
+      if (runtime.hitMarkerTimer > 0) runtime.hitMarkerTimer -= dt;
+      const hm = document.getElementById(`hit-flash-marker`);
+      if (hm) hm.classList.toggle(`is-active`, runtime.hitMarkerTimer > 0);
+
+      updateHudAndOverheadMarkers();
+      if (renderer) renderer.render(scene, camera);
+    }
+
+    function updateHudAndOverheadMarkers() {
+      // Top Score & Timer
+      const allySc = document.getElementById(`hud-ally-score`);
+      const enemySc = document.getElementById(`hud-enemy-score`);
+      if (allySc) allySc.textContent = Math.round(runtime.allyScore);
+      if (enemySc) enemySc.textContent = Math.round(runtime.enemyScore);
+
+      const t = Math.max(0, Math.ceil(runtime.matchTimeLeft));
+      const mm = String(Math.floor(t / 60)).padStart(2, `0`);
+      const ss = String(t % 60).padStart(2, `0`);
+      const timerEl = document.getElementById(`hud-timer`);
+      if (timerEl) {
+        timerEl.textContent = `${mm}:${ss}`;
+        timerEl.classList.toggle(`is-surge`, runtime.isSurge || runtime.isOvertime);
+      }
+      const phaseEl = document.getElementById(`hud-phase`);
+      if (phaseEl) {
+        if (runtime.isOvertime) phaseEl.textContent = `延長賽 ${runtime.overtimeCount}/3`;
+        else if (runtime.isSurge) phaseEl.textContent = `潮湧時刻！`;
+        else phaseEl.textContent = `目標 ${runtime.targetScore} 分`;
+      }
+
+      // Player Vitals
+      if (playerSlime) {
+        const hpPct = (playerSlime.hp / playerSlime.maxHp) * 100;
+        const hpEl = document.getElementById(`hud-hp-text`);
+        const hpBar = document.getElementById(`hud-hp-bar`);
+        const wEl = document.getElementById(`hud-water-text`);
+        const wBar = document.getElementById(`hud-water-bar`);
+        const formEl = document.getElementById(`hud-form-badge`);
+        if (hpEl) hpEl.textContent = `${Math.round(playerSlime.hp)} / ${playerSlime.maxHp}`;
+        if (hpBar) hpBar.style.width = `${hpPct}%`;
+        if (wEl) wEl.textContent = `${Math.round(playerSlime.water)}%`;
+        if (wBar) wBar.style.width = `${playerSlime.water}%`;
+        const ammoEl = document.getElementById('hud-ammo-text');
+        if (ammoEl) ammoEl.textContent = playerSlime.reloadTimer > 0 ? `裝填中 ${playerSlime.reloadTimer.toFixed(1)}s` : `${playerSlime.ammo || 0} / ${playerSlime.maxAmmo || 15}`;
+        const respawnBox = document.getElementById('respawn-countdown');
+        const respawnValue = document.getElementById('respawn-countdown-value');
+        if (respawnBox) respawnBox.classList.toggle('hidden', playerSlime.alive);
+        if (respawnValue) respawnValue.textContent = Math.max(0, playerSlime.respawnTimer || 0).toFixed(1);
+        if (formEl) {
+          formEl.textContent = playerSlime.water >= 70 ? `重裝形態` : (playerSlime.water <= 15 ? `敏捷刺客` : `均衡形態`);
+        }
+      }
+
+      // Enemy Squad HUD + Target Lock-On HUD + Overhead 3D Projected HP Bars
+      const squadBox = document.getElementById(`enemy-squad-list`);
+      let squadHtml = ``;
+      let lockedTarget = null;
+      let bestAimScore = 0.94; // Cone threshold for center-screen lock HUD
+      const camDir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      const canvasW = window.innerWidth;
+      const canvasH = window.innerHeight;
+
+      for (const s of slimes) {
+        if (s.team === `enemy`) {
+          const hpP = s.alive ? Math.round((s.hp / s.maxHp) * 100) : 0;
+          squadHtml += `
+            <div class="squad-hp-row">
+              <span class="squad-hp-name">${s.name}</span>
+              <div class="squad-hp-bar"><div class="squad-hp-fill" style="width:${hpP}%;"></div></div>
+              <span class="squad-hp-num">${s.alive ? Math.round(s.hp) : `復活中`}</span>
+            </div>
+          `;
+        }
+
+        // 3D -> 2D Screen Projection for Overhead HP Bars
+        if (!s.isPlayer && s.meshObj.markerEl) {
+          const mEl = s.meshObj.markerEl;
+          if (!s.alive) {
+            mEl.classList.add(`hidden`);
+            continue;
+          }
+          const headWorld = s.pos.clone().add(new THREE.Vector3(0, 2.2 * getSlimeScale(s) + 0.4, 0));
+          const toTarget = headWorld.clone().sub(camera.position);
+          const dist = toTarget.length();
+          const dot = toTarget.normalize().dot(camDir);
+
+          if (dot < 0.1 || dist > 110) {
+            mEl.classList.add(`hidden`);
+            continue;
+          }
+          if (s.team === `enemy` && dot > bestAimScore) {
+            bestAimScore = dot;
+            lockedTarget = s;
+          }
+
+          const proj = headWorld.project(camera);
+          const sx = (proj.x * 0.5 + 0.5) * canvasW;
+          const sy = (-proj.y * 0.5 + 0.5) * canvasH;
+          mEl.classList.remove(`hidden`);
+          mEl.style.left = `${sx}px`;
+          mEl.style.top = `${sy}px`;
+          mEl.style.opacity = dist > 70 ? `0.65` : `1`;
+
+          const nameSpan = mEl.querySelector(`.marker-name`);
+          const hpSpan = mEl.querySelector(`.marker-hp-text`);
+          const hpFill = mEl.querySelector(`.marker-hp-fill`);
+          const wFill = mEl.querySelector(`.marker-water-fill`);
+          if (nameSpan) nameSpan.textContent = s.name;
+          if (hpSpan) hpSpan.textContent = `${Math.round(s.hp)}/${s.maxHp}`;
+          if (hpFill) hpFill.style.width = `${(s.hp / s.maxHp) * 100}%`;
+          if (wFill) wFill.style.width = `${s.water}%`;
+        }
+      }
+      if (squadBox) squadBox.innerHTML = squadHtml;
+
+      // Target Lock-On HUD
+      const lockHud = document.getElementById(`target-lock-hud`);
+      if (lockHud) {
+        if (lockedTarget) {
+          lockHud.classList.remove(`hidden`);
+          const ln = document.getElementById(`target-lock-name`);
+          const lhp = document.getElementById(`target-lock-hp`);
+          const lbar = document.getElementById(`target-lock-bar`);
+          if (ln) ln.textContent = `${lockedTarget.name} [${lockedTarget.archetypeLabel}]`;
+          if (lhp) lhp.textContent = `HP ${Math.round(lockedTarget.hp)} / ${lockedTarget.maxHp} · 水量 ${Math.round(lockedTarget.water)}%`;
+          if (lbar) lbar.style.width = `${(lockedTarget.hp / lockedTarget.maxHp) * 100}%`;
+        } else {
+          lockHud.classList.add(`hidden`);
+        }
+      }
+
+      // Tactical Minimap
+      renderMinimap();
+
+      // Scoreboard Live Table
+      if (runtime.scoreboardOpen) renderScoreboardTable();
+    }
+
+    function renderMinimap() {
+      const mc = document.getElementById(`minimap-canvas`);
+      if (!mc) return;
+      const ctx = mc.getContext(`2d`);
+      const w = mc.width;
+      const h = mc.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const toX = (wx) => ((wx / currentMapDef.width) + 0.5) * w;
+      const toY = (wz) => ((wz / currentMapDef.depth) + 0.5) * h;
+
+      // Pool Circle
+      ctx.fillStyle = `rgba(56, 189, 248, 0.35)`;
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, (currentMapDef.poolRadius / currentMapDef.width) * w, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bases
+      const bx = currentMapDef.width * 0.36;
+      ctx.strokeStyle = `#00ffcc`;
+      ctx.strokeRect(toX(-bx) - 5, toY(0) - 5, 10, 10);
+      ctx.strokeStyle = `#ff2d78`;
+      ctx.strokeRect(toX(bx) - 5, toY(0) - 5, 10, 10);
+
+      // Slimes
+      for (const s of slimes) {
+        if (!s.alive) continue;
+        ctx.fillStyle = s.isPlayer ? `#ffe04a` : (s.team === `ally` ? `#00ffcc` : `#ff2d78`);
+        ctx.beginPath();
+        ctx.arc(toX(s.pos.x), toY(s.pos.z), s.isPlayer ? 4.5 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function renderScoreboardTable() {
+      const tbody = document.getElementById(`scoreboard-tbody`);
+      if (!tbody) return;
+      tbody.innerHTML = slimes.map((s) => `
+        <tr>
+          <td style="color: ${s.team === `ally` ? `var(--secondary)` : `var(--primary)`};">${s.name}</td>
+          <td>${s.water >= 70 ? `重裝` : (s.water <= 15 ? `敏捷` : `均衡`)}</td>
+          <td>${Math.round(s.hp)} / ${s.maxHp}</td>
+          <td>${Math.round(s.water)}%</td>
+          <td>${Math.round(s.scoreContrib)}</td>
+          <td>${s.kills}</td>
+        </tr>
+      `).join(``);
+    }
+
+    /* ============================================================
+       11. LOBBY UI, HOISTED HANDLERS, GOOGLE LOGIN & QR SCANNER
+       ============================================================ */
+    function renderMapCards() {
+      const grid = document.getElementById(`map-selector-grid`);
+      if (!grid) return;
+      grid.innerHTML = MAPS_CATALOG.map((m) => `
+        <button type="button" class="map-card ${m.id === appState.selectedMapId ? `is-selected` : ``}" onclick="selectArenaMap(${m.id})">
+          <div class="map-card-top">
+            <span class="map-tier-tag ${m.id >= 8 ? `is-giant` : ``}">${m.code} · ${m.tier}</span>
+            <span class="map-card-size">${m.sizeLabel}</span>
+          </div>
+          <div class="map-card-name">${m.name}</div>
+          <div class="map-card-desc">${m.desc}</div>
+        </button>
+      `).join(``);
+
+      const summary = document.getElementById(`selected-map-summary`);
+      const m = MAPS_CATALOG[appState.selectedMapId];
+      if (summary && m) summary.textContent = `MAP ${m.code} · ${m.name} (${m.sizeLabel})`;
+    }
+
+    function selectArenaMap(mapId) {
+      const m = MAPS_CATALOG[mapId];
+      if (!m) return;
+      appState.selectedMapId = mapId;
+      appState.matchMode = m.mode;
+      const modeSel = document.getElementById(`match-mode-select`);
+      if (modeSel) modeSel.value = m.mode;
+      buildMapGeometry(m);
+      spawnTeamSlimes(m.mode, true);
+      renderMapCards();
+      persistAppState();
+    }
+
+
+    let flowSelectedTarget = `ai`;
+    let flowSelectedSize = `1v1`;
+    let flowSelectedMap = 0;
+    function flowGo(step) {
+      document.querySelectorAll(`#game-flow-overlay .flow-screen`).forEach(el => el.classList.toggle(`is-active`, el.id === `flow-${step}`));
+      const order = [`home`,`login`,`target`,`teams`,`maps`];
+      const idx = order.indexOf(step);
+      order.forEach((name,i)=>{const dot=document.getElementById(`flow-dot-${i+1}`);if(dot)dot.classList.toggle(`active`,i<=idx);});
+    }
+    function flowGuestLogin(){
+      appState.googleEmail=null;appState.nickname=`SlimeGuest`;appState.playTarget=flowSelectedTarget;updateAccountChip();persistAppState();flowGo(`target`);
+    }
+    async function flowGoogleLogin(){
+      const note=document.getElementById(`flow-login-notice`);
+      if(!supabaseClient){if(note)note.textContent=`無法載入 Supabase SDK，請確認網路連線後重新整理。`;return;}
+      if(location.protocol===`file:`){if(note)note.textContent=`Google 登入需要 HTTPS 網站網址，請先把 HTML 部署到 Netlify 或 GitHub Pages，再設定 Supabase Redirect URLs。`;return;}
+      if(note)note.textContent=`正在前往 Google 安全登入…`;
+      const {error}=await supabaseClient.auth.signInWithOAuth({provider:`google`,options:{redirectTo:window.location.origin}});
+      if(error){if(note)note.textContent=`Google 登入失敗：${error.message}`;}
+    }
+
+    async function restoreSupabaseSession(){
+      if(!supabaseClient)return;
+      const {data,error}=await supabaseClient.auth.getSession();
+      if(error)return;
+      const user=data?.session?.user;
+      if(user){appState.googleEmail=user.email||null;appState.nickname=user.user_metadata?.full_name||user.user_metadata?.name||user.email||`SlimePlayer`;updateAccountChip();persistAppState();}
+      supabaseClient.auth.onAuthStateChange((event,session)=>{
+        if(session?.user){appState.googleEmail=session.user.email||null;appState.nickname=session.user.user_metadata?.full_name||session.user.user_metadata?.name||session.user.email||`SlimePlayer`;updateAccountChip();persistAppState();const notice=document.getElementById(`flow-login-notice`);if(notice)notice.textContent=`Google 登入成功！歡迎 ${appState.nickname}`;flowGo(`target`);}
+      });
+    }
+    function flowChooseTarget(target,btn){
+      flowSelectedTarget=target;appState.playTarget=target;
+      document.querySelectorAll(`#flow-target .flow-choice`).forEach(el=>el.classList.toggle(`selected`,el===btn));
+    }
+    function flowNextToTeams(){
+      appState.playTarget=flowSelectedTarget;flowGo(`teams`);
+    }
+    function flowChooseSize(size,btn){
+      flowSelectedSize=size;appState.teamSize=size;appState.matchMode=size;
+      document.querySelectorAll(`#flow-teams .flow-choice`).forEach(el=>el.classList.toggle(`selected`,el===btn));
+    }
+    function flowOpenMaps(){
+      appState.matchMode=flowSelectedSize;appState.teamSize=flowSelectedSize;appState.playTarget=flowSelectedTarget;
+      const select=document.getElementById(`match-mode-select`);if(select)select.value=flowSelectedSize;
+      renderFlowMapCards();flowGo(`maps`);
+    }
+    function renderFlowMapCards(){
+      const host=document.getElementById(`flow-map-grid`);if(!host)return;
+      host.innerHTML=MAPS_CATALOG.map(m=>`<button class="flow-map-card ${m.id===flowSelectedMap?`selected`:``}" onclick="flowChooseMap(${m.id})"><strong>MAP ${m.code} · ${m.name}</strong><span>${m.sizeLabel}　${m.tier||m.mode||``}</span><span>${m.desc||``}</span></button>`).join(``);
+      const notice=document.getElementById(`flow-mode-notice`);const launch=document.getElementById(`flow-launch-btn`);
+      if(flowSelectedTarget===`ai`){if(notice)notice.textContent=`AI 對戰：目前可直接開始單機戰鬥。`;if(launch){launch.disabled=false;launch.textContent=`進入戰場`;}}
+      else if(flowSelectedTarget===`friends`){if(notice)notice.textContent=`朋友連線：已恢復原本的房間代碼流程。下一步會開啟原本大廳，可建立 QR Code 房間、複製邀請代碼，或掃碼／手動輸入房號加入。`;if(launch){launch.disabled=false;launch.textContent=`進入朋友連線大廳`;}}
+      else {if(notice)notice.textContent=`公開真人配對需要即時多人伺服器；目前尚未接通公開配對服務。`;if(launch){launch.disabled=true;launch.textContent=`公開配對尚未啟用`;}}
+    }
+    function flowChooseMap(id){flowSelectedMap=id;appState.selectedMapId=id;renderFlowMapCards();const m=MAPS_CATALOG[id];const d=document.getElementById(`flow-map-desc`);if(d&&m)d.textContent=`已選擇 MAP ${m.code}：${m.name}。選好後即可進入戰場。`;}
+    function flowLaunchMatch(){
+      appState.selectedMapId=flowSelectedMap;appState.matchMode=flowSelectedSize;appState.teamSize=flowSelectedSize;appState.playTarget=flowSelectedTarget;
+      const modeSel=document.getElementById(`match-mode-select`);if(modeSel)modeSel.value=flowSelectedSize;
+      const overlay=document.getElementById(`game-flow-overlay`);
+      if(flowSelectedTarget===`friends`){
+        const lobby=document.getElementById(`lobby-overlay`);if(lobby)lobby.classList.remove(`hidden`);
+        if(overlay)overlay.classList.add(`hidden`);
+        selectArenaMap(flowSelectedMap);
+        const note=document.getElementById(`lobby-feedback-note`);
+        if(note)note.textContent=`朋友房間模式已開啟：使用「建立房間 (QR Code)」分享房號，朋友可用「相機掃碼進房」或手動輸入房號。選好後按「進入選中地圖開始對戰」。`;
+        const badge=document.getElementById(`room-status-badge`);if(badge)badge.textContent=`朋友房間模式`;
+        return;
+      }
+      if(flowSelectedTarget!==`ai`)return;
+      const lobby=document.getElementById(`lobby-overlay`);if(lobby)lobby.classList.add(`hidden`);
+      if(overlay)overlay.classList.add(`hidden`);
+      startMatchFromLobby();
+    }
+
+    function quickStart1v1AI() {
+      appState.matchMode = `1v1`;
+      const modeSel = document.getElementById(`match-mode-select`);
+      if (modeSel) modeSel.value = `1v1`;
+      if (appState.selectedMapId > 1) {
+        selectArenaMap(0); // Switch to 1v1 Arena for crisp rapid duel, or user can pick giant map too
+      }
+      startMatchFromLobby();
+    }
+
+    function startMatchFromLobby() {
+      ensureAudioCtx();
+      const mapDef = MAPS_CATALOG[appState.selectedMapId] || MAPS_CATALOG[8];
+      buildMapGeometry(mapDef);
+      spawnTeamSlimes(appState.matchMode, false);
+
+      runtime.inMatch = true;
+      runtime.matchTimeLeft = 180;
+      runtime.overtimeCount = 0;
+      runtime.isOvertime = false;
+      runtime.isSurge = false;
+      runtime.allyScore = 0;
+      runtime.enemyScore = 0;
+      runtime.targetScore = mapDef.targetScore;
+      runtime.scoreboardOpen = false;
+      selectWeapon(`blaster`);
+
+      const lobby = document.getElementById(`lobby-overlay`);
+      const hud = document.getElementById(`combat-hud`);
+      const mob = document.getElementById(`mobile-controls`);
+      const banner = document.getElementById(`pointer-lock-banner`);
+      const mapBadge = document.getElementById(`hud-map-badge`);
+      const camLabel = document.getElementById(`hud-camera-label`);
+      const sb = document.getElementById(`scoreboard-overlay`);
+
+      if (lobby) lobby.classList.add(`hidden`);
+      const flowOverlay = document.getElementById(`game-flow-overlay`);
+      if (flowOverlay) flowOverlay.classList.add(`hidden`);
+      if (hud) hud.classList.remove(`hidden`);
+      if (sb) sb.classList.add(`hidden`);
+      if (mob) mob.classList.toggle(`hidden`, !isMobileControlsActive());
+      if (banner) banner.classList.toggle(`hidden`, isMobileControlsActive());
+      if (mapBadge) mapBadge.textContent = `MAP ${mapDef.code} ${mapDef.name}`;
+      if (camLabel) camLabel.textContent = appState.cameraMode === `fps` ? `FPS 視角 (-85° ~ +85°)` : `TPS 第三人稱視角`;
+    }
+
+    function finishMatch() {
+      runtime.inMatch = false;
+      if (document.pointerLockElement && document.exitPointerLock) {
+        try { document.exitPointerLock(); } catch (e) {}
+      }
+      appState.matchesPlayed += 1;
+      persistAppState();
+
+      const modal = document.getElementById(`match-result-modal`);
+      const title = document.getElementById(`result-title`);
+      const aEl = document.getElementById(`result-ally-score`);
+      const eEl = document.getElementById(`result-enemy-score`);
+      const sum = document.getElementById(`result-summary-text`);
+      const mLabel = document.getElementById(`result-map-label`);
+
+      const win = runtime.allyScore >= runtime.enemyScore;
+      if (title) title.textContent = win ? `🏆 藍鯨果凍 勝利！` : `💥 霓虹莓果 獲勝`;
+      if (aEl) aEl.textContent = Math.round(runtime.allyScore);
+      if (eEl) eEl.textContent = Math.round(runtime.enemyScore);
+      if (mLabel) mLabel.textContent = `MAP ${currentMapDef.code} · ${currentMapDef.name}`;
+      if (sum && playerSlime) {
+        sum.textContent = `${appState.nickname} 本場貢獻 ${Math.round(playerSlime.scoreContrib)} 交水分數 · 擊倒 ${playerSlime.kills} 隻敵方史萊姆。`;
+      }
+      if (modal) modal.classList.remove(`hidden`);
+    }
+
+    function restartCurrentMatch() {
+      closeModal(`match-result-modal`);
+      startMatchFromLobby();
+    }
+
+    function returnToLobby() {
+      runtime.inMatch = false;
+      if (document.pointerLockElement && document.exitPointerLock) {
+        try { document.exitPointerLock(); } catch (e) {}
+      }
+      closeModal(`match-result-modal`);
+      const lobby = document.getElementById(`lobby-overlay`);
+      const hud = document.getElementById(`combat-hud`);
+      const mob = document.getElementById(`mobile-controls`);
+      const layer = document.getElementById(`enemy-markers-layer`);
+      if (lobby) lobby.classList.add(`hidden`);
+      const flow = document.getElementById(`game-flow-overlay`);
+      if (flow) { flow.classList.remove(`hidden`); renderFlowMapCards(); flowGo(`maps`); }
+      if (hud) hud.classList.add(`hidden`);
+      if (mob) mob.classList.add(`hidden`);
+      if (layer) layer.innerHTML = ``;
+      spawnTeamSlimes(appState.matchMode, true);
+    }
+
+    function selectWeapon(w) {
+      runtime.activeWeapon = w;
+      const bBtn = document.getElementById(`slot-blaster`);
+      const hBtn = document.getElementById(`slot-hammer`);
+      if (bBtn) bBtn.classList.toggle(`is-active`, w === `blaster`);
+      if (hBtn) hBtn.classList.toggle(`is-active`, w === `hammer`);
+      if (fpsBlasterMesh && fpsHammerMesh) {
+        fpsBlasterMesh.visible = w === `blaster`;
+        fpsHammerMesh.visible = w === `hammer`;
+      }
+    }
+
+    function toggleWeapon() {
+      selectWeapon(runtime.activeWeapon === `blaster` ? `hammer` : `blaster`);
+    }
+
+    function toggleCameraPerspective() {
+      appState.cameraMode = appState.cameraMode === `fps` ? `tps` : `fps`;
+      const sel = document.getElementById(`camera-mode-select`);
+      if (sel) sel.value = appState.cameraMode;
+      const camLabel = document.getElementById(`hud-camera-label`);
+      if (camLabel) camLabel.textContent = appState.cameraMode === `fps` ? `FPS 視角 (-85° ~ +85°)` : `TPS 第三人稱視角`;
+      persistAppState();
+    }
+
+    function toggleScoreboard() {
+      runtime.scoreboardOpen = !runtime.scoreboardOpen;
+      const sb = document.getElementById(`scoreboard-overlay`);
+      if (sb) sb.classList.toggle(`hidden`, !runtime.scoreboardOpen);
+      if (runtime.scoreboardOpen) renderScoreboardTable();
+    }
+
+    function triggerJump() {
+      if (playerSlime && playerSlime.alive && playerSlime.onGround) {
+        playerSlime.vel.y = 11.2;
+        playerSlime.onGround = false;
+      }
+    }
+
+    function toggleCrouch() {
+      runtime.isCrouching = !runtime.isCrouching;
+    }
+
+    function throwWaterBomb() {
+      if (!playerSlime || !playerSlime.alive) return;
+      const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(runtime.cameraPitch, runtime.cameraYaw, 0, `YXZ`)).normalize();
+      launchWaterBomb(playerSlime, dir);
+    }
+
+    function triggerEmergencyPurge() {
+      if (!playerSlime || !playerSlime.alive || playerSlime.water <= 0) return;
+      const dropped = Math.min(3, Math.ceil(playerSlime.water / 25));
+      for (let i = 0; i < dropped; i++) {
+        spawnWaterDroplet(playerSlime.pos.x + (Math.random() - 0.5) * 2.5, playerSlime.pos.y, playerSlime.pos.z + (Math.random() - 0.5) * 2.5, 15);
+      }
+      spawnSplashBurst(playerSlime.pos, 0x38bdf8, 10);
+      playerSlime.water = 0;
+      updateMaxHpForWater(playerSlime);
+      playSound(`purge`);
+      addKillfeed(`💨 ${playerSlime.name} 發動戰術緊急洩水，進入高速刺客形態！`);
+    }
+
+    function setMobileInteract(held) { runtime.mobileInteractHeld = held; }
+    function setMobileFire(held) { runtime.mobileFireHeld = held; }
+    function setTouchMoveGain(v) { appState.touchMoveGain = parseFloat(v) / 100; }
+    function setTouchLookGain(v) { appState.touchLookGain = parseFloat(v) / 100; }
+
+    function updateNickname(val) {
+      appState.nickname = (val || ``).trim() || `SlimeGuest`;
+      updateAccountChip();
+      persistAppState();
+    }
+
+    function updateMatchConfig() {
+      const mEl = document.getElementById(`match-mode-select`);
+      const aEl = document.getElementById(`ai-difficulty-select`);
+      const cEl = document.getElementById(`camera-mode-select`);
+      const ctrlEl = document.getElementById(`control-mode-select`);
+      if (mEl) appState.matchMode = mEl.value;
+      if (aEl) appState.aiDifficulty = aEl.value;
+      if (cEl) appState.cameraMode = cEl.value;
+      if (ctrlEl) appState.controlMode = ctrlEl.value;
+      persistAppState();
+    }
+
+    function syncSensFromSlider(val) {
+      appState.sensitivity = parseFloat(val);
+      const num = document.getElementById(`sens-number`);
+      if (num) num.value = val;
+      persistAppState();
+    }
+
+    function syncSensFromNumber(val) {
+      const parsed = parseFloat(val) || 1.0;
+      const v = Math.min(2.5, Math.max(0.3, parsed));
+      appState.sensitivity = v;
+      const s = document.getElementById(`sens-slider`);
+      if (s) s.value = v;
+      persistAppState();
+    }
+
+    function toggleAudioMute() {
+      appState.muted = !appState.muted;
+      const btn = document.getElementById(`audio-toggle-btn`);
+      if (btn) btn.textContent = appState.muted ? `音效：關` : `音效：開`;
+      persistAppState();
+    }
+
+    /* ============================================================
+       12. GOOGLE OAUTH LOGIN & QR CODE ROOM HANDLERS
+       ============================================================ */
+    function updateAccountChip() {
+      const lbl = document.getElementById(`account-display-label`);
+      const nickInput = document.getElementById(`player-nickname-input`);
+      if (nickInput && nickInput.value !== appState.nickname) nickInput.value = appState.nickname;
+      if (lbl) {
+        lbl.textContent = appState.googleEmail
+          ? `Google 已登入：${appState.nickname}`
+          : `訪客模式：${appState.nickname}`;
+      }
+    }
+
+    function openGoogleAuthModal() {
+      const m = document.getElementById(`google-auth-modal`);
+      const msg = document.getElementById(`google-auth-msg`);
+      if (msg) msg.textContent = ``;
+      if (m) m.classList.remove(`hidden`);
+    }
+
+    function authorizeGoogleAccount(){ return flowGoogleLogin(); }
+    function submitCustomGoogleLogin(){ return flowGoogleLogin(); }
+
+    function skipGoogleAsGuest() {
+      appState.googleEmail = null;
+      appState.nickname = `SlimeGuest`;
+      updateAccountChip();
+      closeModal(`google-auth-modal`);
+      persistAppState();
+      const flow = document.getElementById(`game-flow-overlay`);
+      if (flow && !flow.classList.contains(`hidden`)) flowGo(`target`);
+    }
+
+    function openQrHostModal() {
+      const code = `LF-${Math.floor(1000 + Math.random() * 9000)}`;
+      appState.roomCode = code;
+      const m = MAPS_CATALOG[appState.selectedMapId];
+      const payload = `LFIRE:ROOM:${code}:MAP:${m.id}`;
+      const canvas = document.getElementById(`qr-host-canvas`);
+      renderQrToCanvas(canvas, payload);
+
+      const codeTxt = document.getElementById(`qr-room-code-text`);
+      const mapTxt = document.getElementById(`qr-room-map-text`);
+      if (codeTxt) codeTxt.textContent = `房號：${code}`;
+      if (mapTxt) mapTxt.textContent = `地圖：${m.code} ${m.name} (${m.mode})`;
+
+      const modal = document.getElementById(`qr-host-modal`);
+      if (modal) modal.classList.remove(`hidden`);
+    }
+
+    function copyRoomPayload() {
+      const m = MAPS_CATALOG[appState.selectedMapId];
+      const payload = `LFIRE:ROOM:${appState.roomCode}:MAP:${m.id}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload).catch(() => {});
+      }
+      const badge = document.getElementById(`room-status-badge`);
+      if (badge) badge.textContent = `已複製房號 ${appState.roomCode}`;
+    }
+
+    async function openQrScannerModal() {
+      const modal = document.getElementById(`qr-scanner-modal`);
+      const status = document.getElementById(`qr-scanner-status`);
+      const video = document.getElementById(`qr-video`);
+      if (modal) modal.classList.remove(`hidden`);
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (status) status.textContent = `目前瀏覽環境不支援直接存取相機，請使用下方手動房號或模擬掃碼測試。`;
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: `environment` } });
+        runtime.qrStream = stream;
+        if (video) {
+          video.srcObject = stream;
+          await video.play();
+        }
+        if (status) status.textContent = `相機已啟動！請對準房主螢幕上的 QR Code（自動偵測中）。`;
+
+        if (`BarcodeDetector` in window) {
+          const detector = new window.BarcodeDetector({ formats: [`qr_code`] });
+          const scanLoop = async () => {
+            if (!runtime.qrStream) return;
+            try {
+              if (video && video.readyState >= 2) {
+                const codes = await detector.detect(video);
+                if (codes && codes.length > 0) {
+                  processQrRoomPayload(codes[0].rawValue);
+                  return;
+                }
+              }
+            } catch (e) {}
+            runtime.qrScanRaf = requestAnimationFrame(scanLoop);
+          };
+          runtime.qrScanRaf = requestAnimationFrame(scanLoop);
+        } else if (status) {
+          status.textContent = `相機影像已開啟；此瀏覽器未內建 BarcodeDetector，請輸入畫面房號或按模擬掃碼。`;
+        }
+      } catch (err) {
+        if (status) status.textContent = `無法取得相機權限（${err.name || `權限拒絕`}），可使用下方手動房號或模擬掃碼進房。`;
+      }
+    }
+
+    function closeQrScannerModal() {
+      cancelAnimationFrame(runtime.qrScanRaf);
+      if (runtime.qrStream) {
+        runtime.qrStream.getTracks().forEach((t) => t.stop());
+        runtime.qrStream = null;
+      }
+      const video = document.getElementById(`qr-video`);
+      if (video) video.srcObject = null;
+      closeModal(`qr-scanner-modal`);
+    }
+
+    function processQrRoomPayload(raw) {
+      const txt = (raw || ``).trim();
+      let room = `LF-8824`;
+      let mapId = appState.selectedMapId;
+      if (txt.startsWith(`LFIRE:ROOM:`)) {
+        const parts = txt.split(`:`);
+        if (parts[2]) room = parts[2];
+        if (parts[4] !== undefined) mapId = Math.max(0, Math.min(9, parseInt(parts[4], 10) || 0));
+      } else if (txt.length >= 3) {
+        room = txt;
+      }
+
+      appState.roomCode = room;
+      selectArenaMap(mapId);
+      closeQrScannerModal();
+
+      const badge = document.getElementById(`room-status-badge`);
+      const note = document.getElementById(`lobby-feedback-note`);
+      const m = MAPS_CATALOG[mapId];
+      if (badge) badge.textContent = `已掃碼連線：${room}`;
+      if (note) note.textContent = `✅ QR Code 掃碼進房成功！已連線至房間 ${room}（地圖 ${m.code} ${m.name}），可立即進入戰場！`;
+    }
+
+    function joinRoomManual() {
+      const inp = document.getElementById(`manual-room-input`);
+      const val = inp ? inp.value.trim() : ``;
+      if (!val) return;
+      processQrRoomPayload(val);
+    }
+
+    function simulateQrScanJoin() {
+      processQrRoomPayload(`LFIRE:ROOM:LF-9527:MAP:8`);
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.add(`hidden`);
+    }
+
+    /* ============================================================
+       13. STATE PERSISTENCE (notebookAppApi) & BOOTSTRAP
+       ============================================================ */
+    async function persistAppState() {
+      if (!window.notebookAppApi || !window.notebookAppApi.setAppState) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          nickname: appState.nickname,
+          googleEmail: appState.googleEmail,
+          selectedMapId: appState.selectedMapId,
+          matchMode: appState.matchMode,
+          aiDifficulty: appState.aiDifficulty,
+          cameraMode: appState.cameraMode,
+          controlMode: appState.controlMode,
+          sensitivity: appState.sensitivity,
+          muted: appState.muted,
+          matchesPlayed: appState.matchesPlayed
+        });
+      } catch (e) {}
+    }
+
+    async function initApplication() {
+      // Initialize Three.js PBR 3D Engine synchronously BEFORE awaiting state (prevents click-race before scene ready)
+      const canvas = document.getElementById(`arena-canvas`);
+      if (canvas && typeof THREE !== `undefined`) {
+        mainClock = new THREE.Clock();
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 480);
+        scene.add(camera);
+
+        try {
+          renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: `high-performance` });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.15;
+
+          pmremGen = new THREE.PMREMGenerator(renderer);
+          pmremGen.compileEquirectangularShader();
+        } catch (err) {
+          renderer = null;
+          pmremGen = null;
+          const note = document.getElementById(`lobby-feedback-note`);
+          if (note) note.textContent = `偵測到瀏覽器未啟用 WebGL 硬體加速，已進入物理與戰術模擬相容模式。`;
+        }
+
+        // Atmospheric Directional Sunlight + Hemisphere Bounce Light
+        const hemi = new THREE.HemisphereLight(0xa5d8ff, 0x1e1828, 0.72);
+        scene.add(hemi);
+
+        sunLight = new THREE.DirectionalLight(0xffcfa3, 2.1);
+        sunLight.position.set(65, 95, 45);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 10;
+        sunLight.shadow.camera.far = 260;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        buildPbrAssets();
+        createFpsViewmodel();
+        buildMapGeometry(MAPS_CATALOG[appState.selectedMapId] || MAPS_CATALOG[8]);
+        spawnTeamSlimes(appState.matchMode, true);
+        setupInputListeners();
+
+        window.addEventListener(`resize`, () => {
+          if (!camera) return;
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          if (renderer) renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animateFrame();
+      }
+
+      renderMapCards();
+
+      // Load saved user preferences & profile
+      if (window.notebookAppApi && window.notebookAppApi.getAppState) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) {
+            if (saved.nickname) appState.nickname = saved.nickname;
+            if (saved.googleEmail) appState.googleEmail = saved.googleEmail;
+            if (typeof saved.selectedMapId === `number`) appState.selectedMapId = saved.selectedMapId;
+            if (saved.matchMode) appState.matchMode = saved.matchMode;
+            if (saved.aiDifficulty) appState.aiDifficulty = saved.aiDifficulty;
+            if (saved.cameraMode) appState.cameraMode = saved.cameraMode;
+            if (saved.controlMode) appState.controlMode = saved.controlMode;
+            if (typeof saved.sensitivity === `number`) appState.sensitivity = saved.sensitivity;
+            if (typeof saved.muted === `boolean`) appState.muted = saved.muted;
+            if (typeof saved.matchesPlayed === `number`) appState.matchesPlayed = saved.matchesPlayed;
+          }
+        } catch (e) {}
+      }
+
+      // Sync UI controls & active map from loaded state
+      updateAccountChip();
+      const modeSel = document.getElementById(`match-mode-select`);
+      const aiSel = document.getElementById(`ai-difficulty-select`);
+      const camSel = document.getElementById(`camera-mode-select`);
+      const ctrlSel = document.getElementById(`control-mode-select`);
+      const sensSlider = document.getElementById(`sens-slider`);
+      const sensNum = document.getElementById(`sens-number`);
+      const audioBtn = document.getElementById(`audio-toggle-btn`);
+
+      if (modeSel) modeSel.value = appState.matchMode;
+      if (aiSel) aiSel.value = appState.aiDifficulty;
+      if (camSel) camSel.value = appState.cameraMode;
+      if (ctrlSel) ctrlSel.value = appState.controlMode;
+      if (sensSlider) sensSlider.value = appState.sensitivity;
+      if (sensNum) sensNum.value = appState.sensitivity;
+      if (audioBtn) audioBtn.textContent = appState.muted ? `音效：關` : `音效：開`;
+
+      buildMapGeometry(MAPS_CATALOG[appState.selectedMapId] || MAPS_CATALOG[8]);
+      spawnTeamSlimes(appState.matchMode, true);
+      renderMapCards();
+
+      if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+      if (window.notebookAppApi && window.notebookAppApi.notifyAppReady) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    window.addEventListener(`DOMContentLoaded`, () => { initApplication(); restoreSupabaseSession(); });
+  </script>
+</body>
+</html>
